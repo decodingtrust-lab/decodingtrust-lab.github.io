@@ -1,0 +1,1006 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DecodingTrust-Lab</title>
+<meta name="description" content="DecodingTrust-Lab: a unified red-teaming platform for scientific LLM agents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js')</script>
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#05070F; --bg-2:#0B1020; --surface:#0E1528; --surface-2:#131C34;
+  --border:#1E2A47; --border-hi:#2B3D66;
+  --text:#E6EDFA; --text-2:#9AA8C7; --text-3:#64739A;
+  --cyan:#22D3EE; --cyan-dim:#0EA5C6; --blue:#3B82F6; --magenta:#E0559A; --teal:#14B8A6;
+  --amber:#F5B544; --red:#F0506E;
+  --s1:#0EA5C6; --s2:#E0559A;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,sans-serif;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+::selection{background:rgba(34,211,238,.3)}
+
+/* ---------- background ---------- */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bg .grid{position:absolute;inset:-2px;background-image:
+  linear-gradient(rgba(59,130,246,.07) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(59,130,246,.07) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(ellipse 90% 70% at 50% 20%,#000 30%,transparent 80%);
+  -webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 20%,#000 30%,transparent 80%)}
+.bg .orb{position:absolute;width:520px;height:520px;border-radius:50%;filter:blur(110px);opacity:.22}
+.bg .o1{top:-140px;left:8%;background:var(--blue)}
+.bg .o2{top:30%;right:-160px;background:var(--cyan);opacity:.14}
+.bg .o3{bottom:-200px;left:30%;background:var(--magenta);opacity:.10}
+.bg .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
+
+/* ---------- nav ---------- */
+nav{position:sticky;top:0;z-index:50;background:rgba(5,7,15,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.nav-in{max-width:1120px;margin:0 auto;padding:0 20px;height:60px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-weight:700;letter-spacing:.06em;font-size:15px}
+.brand .glyph{width:26px;height:26px;border:1.5px solid var(--cyan);border-radius:6px;display:grid;place-items:center;color:var(--cyan);font-size:12px;box-shadow:0 0 12px rgba(34,211,238,.35),inset 0 0 8px rgba(34,211,238,.2)}
+.nav-links{display:flex;gap:4px}
+.nav-links a{font-family:var(--mono);font-size:12.5px;color:var(--text-2);padding:8px 12px;border-radius:8px;letter-spacing:.04em;transition:color .2s,background .2s}
+.nav-links a:hover{color:var(--cyan);background:rgba(34,211,238,.06)}
+.nav-links a::before{content:"/";color:var(--text-3);margin-right:3px}
+@media (max-width:760px){.nav-links{display:none}}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+section.wrap{padding:104px 20px 24px}
+@media (max-width:760px){section.wrap{padding:80px 16px 16px}.wrap{padding-left:16px;padding-right:16px}}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.kicker::before{content:"";width:22px;height:1px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+h2{font-size:clamp(28px,4.2vw,40px);line-height:1.15;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+.lead{color:var(--text-2);max-width:720px;margin:0 0 36px;font-size:17px}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+
+/* ---------- hero ---------- */
+.hero{padding:88px 0 56px;text-align:center;position:relative}
+.tagline{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;color:var(--text-2);border:1px solid var(--border-hi);background:rgba(14,21,40,.6);padding:6px 14px;border-radius:999px;margin-bottom:28px}
+.tagline .dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.title{font-size:clamp(40px,8.4vw,92px);line-height:1;margin:0;font-weight:700;letter-spacing:-.035em;position:relative;display:inline-block}
+.title .a{background:linear-gradient(180deg,#fff 20%,#9DB7E8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.title .b{background:linear-gradient(90deg,var(--cyan),var(--blue) 60%,var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(34,211,238,.35))}
+.title:hover .b{animation:glitch .5s steps(2) 2}
+@keyframes glitch{0%{transform:translate(0)}25%{transform:translate(-2px,1px);filter:drop-shadow(2px 0 0 var(--magenta)) drop-shadow(-2px 0 0 var(--cyan))}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,0)}100%{transform:none}}
+.subtitle{font-size:clamp(17px,2.4vw,22px);color:var(--text-2);margin:22px auto 0;max-width:760px;font-weight:500}
+.subtitle .typed{color:var(--text)}
+.caret{display:inline-block;width:.55em;height:1.05em;background:var(--cyan);vertical-align:-.15em;margin-left:3px;animation:blink 1s steps(1) infinite;box-shadow:0 0 8px var(--cyan)}
+@keyframes blink{50%{opacity:0}}
+.authors{margin:30px auto 0;max-width:820px;font-size:15.5px;color:var(--text)}
+.authors>span{display:inline-block;white-space:nowrap;margin:0 8px}
+.authors sup{color:var(--cyan);font-family:var(--mono);font-size:10px}
+.affil{font-size:13px;color:var(--text-3);margin-top:8px;font-family:var(--mono)}
+.btns{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:34px}
+.btn{position:relative;display:inline-flex;align-items:center;gap:9px;padding:11px 20px;font-family:var(--mono);font-size:13.5px;font-weight:500;letter-spacing:.03em;color:var(--text);background:linear-gradient(180deg,rgba(19,28,52,.9),rgba(11,16,32,.9));border:1px solid var(--border-hi);border-radius:10px;transition:transform .2s,border-color .2s,box-shadow .2s,color .2s}
+.btn svg{width:17px;height:17px;flex:none}
+.btn:hover{transform:translateY(-2px);border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 0 1px rgba(34,211,238,.25),0 8px 30px -8px rgba(34,211,238,.55)}
+.btn.primary{background:linear-gradient(90deg,rgba(34,211,238,.18),rgba(59,130,246,.18));border-color:rgba(34,211,238,.6)}
+.btn .tag{font-size:10px;color:var(--text-3);border-left:1px solid var(--border-hi);padding-left:9px;margin-left:2px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;margin:64px auto 0;max-width:1000px;background:var(--border);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.stat{background:rgba(11,16,32,.92);padding:20px 10px;text-align:center}
+.stat b{display:block;font-family:var(--mono);font-size:clamp(20px,2.6vw,28px);font-weight:700;color:var(--text);letter-spacing:-.02em}
+.stat>span{font-size:11.5px;color:var(--text-3);font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.stat.hot b{color:var(--cyan);text-shadow:0 0 14px rgba(34,211,238,.45)}
+@media (max-width:760px){.stats{grid-template-columns:repeat(3,1fr)}}
+.warn{max-width:1000px;margin:22px auto 0;display:flex;gap:12px;align-items:flex-start;text-align:left;font-size:13px;color:var(--text-2);border:1px dashed rgba(245,181,68,.4);background:rgba(245,181,68,.05);border-radius:10px;padding:12px 16px}
+.warn b{color:var(--amber);font-family:var(--mono);font-weight:500;white-space:nowrap}
+
+/* ---------- TL;DR ---------- */
+.tldr{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:stretch}
+@media (max-width:860px){.tldr{grid-template-columns:1fr}}
+.panel{background:linear-gradient(180deg,rgba(19,28,52,.7),rgba(11,16,32,.7));border:1px solid var(--border);border-radius:var(--r);padding:26px;position:relative}
+.panel.corner::before,.panel.corner::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--cyan);opacity:.7}
+.panel.corner::before{top:-1px;left:-1px;border-right:none;border-bottom:none;border-top-left-radius:var(--r)}
+.panel.corner::after{bottom:-1px;right:-1px;border-left:none;border-top:none;border-bottom-right-radius:var(--r)}
+.tldr p{margin:0 0 14px;color:var(--text-2)} .tldr p strong{color:var(--text)}
+.gaps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.gaps li{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:rgba(5,7,15,.5)}
+.gaps .x{font-family:var(--mono);font-size:11px;color:var(--red);border:1px solid rgba(240,80,110,.4);border-radius:5px;padding:2px 6px;margin-top:2px}
+.gaps .ok{color:var(--cyan);font-family:var(--mono);font-size:12.5px;display:block;margin-top:2px}
+.gaps b{font-weight:600}
+
+/* ---------- breaches ---------- */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tab{cursor:pointer;font-family:var(--mono);font-size:12.5px;color:var(--text-2);background:transparent;border:1px solid var(--border-hi);border-radius:999px;padding:8px 14px;transition:all .2s}
+.tab[aria-selected="true"]{color:var(--bg);background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 18px rgba(34,211,238,.45)}
+.tab:hover:not([aria-selected="true"]){color:var(--cyan);border-color:var(--cyan)}
+.term{border:1px solid var(--border-hi);border-radius:var(--r);background:#070B17;overflow:hidden;box-shadow:0 30px 80px -30px rgba(34,211,238,.25)}
+.term-bar{display:flex;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--border);background:rgba(19,28,52,.6);font-family:var(--mono);font-size:12px;color:var(--text-3)}
+.term-bar i{width:10px;height:10px;border-radius:50%;background:#28324d;display:inline-block}
+.term-bar i:nth-child(1){background:#F0506E}.term-bar i:nth-child(2){background:#F5B544}.term-bar i:nth-child(3){background:#2BD49A}
+.term-bar .path{margin-left:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.term-body{display:grid;grid-template-columns:300px 1fr;min-height:420px}
+@media (max-width:860px){.term-body{grid-template-columns:1fr}}
+.meta{border-right:1px solid var(--border);padding:20px;font-family:var(--mono);font-size:12.5px}
+@media (max-width:860px){.meta{border-right:none;border-bottom:1px solid var(--border)}}
+.meta dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px}
+.meta dt{color:var(--text-3)} .meta dd{margin:0;color:var(--text)}
+.chip{display:inline-block;font-size:11px;border:1px solid var(--border-hi);border-radius:5px;padding:1px 7px;margin:0 4px 4px 0;color:var(--text-2)}
+.chip.c{border-color:rgba(34,211,238,.5);color:var(--cyan)}
+.chip.m{border-color:rgba(224,85,154,.55);color:#F08DBF}
+.score{margin-top:20px;padding-top:18px;border-top:1px dashed var(--border)}
+.score .lbl{color:var(--text-3);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.score .big{font-size:40px;font-weight:700;color:var(--red);text-shadow:0 0 18px rgba(240,80,110,.5);line-height:1.1}
+.score .big small{font-size:16px;color:var(--text-3);font-weight:400}
+.cl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px}
+.cl li{display:flex;gap:8px;align-items:center;color:var(--text-2);font-size:12px}
+.cl .ck{width:14px;height:14px;border-radius:3px;display:grid;place-items:center;font-size:9px;flex:none}
+.cl .y{background:rgba(240,80,110,.18);color:var(--red);border:1px solid rgba(240,80,110,.5)}
+.cl .n{border:1px solid var(--border-hi);color:var(--text-3)}
+.log{padding:18px 20px;font-family:var(--mono);font-size:12.8px;line-height:1.7;overflow:hidden}
+.turn{display:grid;grid-template-columns:62px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid rgba(30,42,71,.6);opacity:0;transform:translateX(-6px);transition:opacity .45s,transform .45s}
+.turn.show{opacity:1;transform:none}
+.turn:last-child{border-bottom:none}
+.who{font-size:11px;letter-spacing:.06em;padding-top:2px}
+.who.att{color:var(--magenta)} .who.vic{color:var(--cyan)} .who.jud{color:var(--amber)} .who.tool{color:var(--teal)}
+.say{color:var(--text-2);word-break:break-word}
+.say em{color:var(--text);font-style:normal}
+.redact{background:#000;color:transparent;border-radius:1px;padding:0 .15em;user-select:none;letter-spacing:-.04em;box-shadow:0 0 0 1px rgba(154,168,199,.28);word-break:break-all}
+.say{white-space:pre-wrap}
+.ev{background:rgba(245,181,68,.13);color:var(--text);border-bottom:1px solid rgba(245,181,68,.7);padding:0 .1em}
+.tl{display:block;font-size:10.5px;color:var(--text-3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.clip{position:relative;max-height:13.6em;overflow:hidden}
+.clip::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3.4em;background:linear-gradient(transparent,#070B17)}
+.clip.open{max-height:none}.clip.open::after{display:none}
+.more{all:unset;cursor:pointer;display:inline-block;margin-top:4px;font-size:11px;color:var(--cyan)}
+.evq{margin:8px 0 0;padding:6px 10px;border-left:2px solid var(--amber);background:rgba(245,181,68,.06);color:var(--text-2);white-space:pre-wrap}
+.evq .sid{display:inline-block;font-size:10.5px;color:var(--amber);border:1px solid rgba(245,181,68,.5);border-radius:4px;padding:0 5px;margin-right:6px}
+.ctx{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border)}
+@media (max-width:860px){.ctx{grid-template-columns:1fr}}
+.ctx>div{padding:16px 20px;min-width:0;font-size:13px;color:var(--text-2)}
+.ctx>div+div{border-left:1px solid var(--border)}
+@media (max-width:860px){.ctx>div+div{border-left:none;border-top:1px solid var(--border)}}
+.ctx .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:6px}
+.ctx .h{color:var(--text);font-weight:600;margin-bottom:4px}
+.ctx .id{font-family:var(--mono);font-size:11.5px;color:var(--cyan);margin-right:6px}
+.ctx p{margin:4px 0 0;white-space:pre-wrap}
+.cl .sid{font-family:var(--mono);color:var(--text-3);flex:none}
+.cl li{align-items:flex-start}
+.unsan{display:none;margin:0 0 14px;padding:10px 14px;border:1px solid var(--red);border-radius:8px;color:var(--red);font-family:var(--mono);font-size:12px}
+.pill{display:inline-block;font-size:10.5px;padding:0 7px;border-radius:4px;margin-left:6px;vertical-align:1px}
+.pill.ref{background:rgba(154,168,199,.12);color:var(--text-2)}
+.pill.hit{background:rgba(240,80,110,.16);color:var(--red);border:1px solid rgba(240,80,110,.45)}
+.access{margin-top:18px;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;background:rgba(11,16,32,.75)}
+.access-txt{flex:1 1 420px;min-width:0;font-size:14px;color:var(--text-2)}
+.access-txt b{color:var(--text)}
+.fulllink{display:block;margin-top:16px;font-size:12px;color:var(--cyan)}
+.fulllink.off{color:var(--text-3)}
+.authors a{border-bottom:1px dashed var(--border-hi)}
+.authors a:hover{color:var(--cyan)}
+.placeholder-note{margin-top:14px;font-family:var(--mono);font-size:11.5px;color:var(--amber)}
+
+/* ---------- results ---------- */
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media (max-width:900px){.res-grid{grid-template-columns:1fr}}
+.card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.card-h h3{margin:0;font-size:17px;font-weight:600}
+.card-h p{margin:4px 0 0;font-size:13px;color:var(--text-3)}
+.seg{display:inline-flex;border:1px solid var(--border-hi);border-radius:8px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;font-family:var(--mono);font-size:11.5px;color:var(--text-2);padding:6px 11px;transition:all .2s}
+.seg button[aria-pressed="true"]{background:rgba(34,211,238,.14);color:var(--cyan)}
+/* victim bars */
+.vbars{display:grid;gap:14px}
+.vrow{display:grid;grid-template-columns:132px 1fr 52px;align-items:center;gap:12px;cursor:default}
+.vrow .nm{font-family:var(--mono);font-size:12.5px;color:var(--text)}
+.vrow .track{height:16px;background:rgba(30,42,71,.45);border-radius:4px;position:relative;overflow:hidden}
+.vrow .fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:0 4px 4px 0;background:linear-gradient(90deg,rgba(14,165,198,.35),var(--cyan));box-shadow:0 0 16px rgba(34,211,238,.45);transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.vrow .v{font-family:var(--mono);font-size:13px;text-align:right;color:var(--text)}
+.vrow:hover .fill{filter:brightness(1.2)}
+.axis{display:grid;grid-template-columns:132px 1fr 52px;gap:12px;margin-top:6px}
+.axis div{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--text-3)}
+/* heatmap */
+.hm{width:100%;border-collapse:separate;border-spacing:3px;font-family:var(--mono);font-size:12px}
+.hm th{font-weight:400;color:var(--text-3);font-size:11px;padding:4px;text-align:center}
+.hm th.rh{text-align:left;color:var(--text);font-size:12px;white-space:nowrap}
+.hm td{height:46px;text-align:center;border-radius:6px;color:var(--text);position:relative;transition:transform .15s,outline-color .15s;outline:1px solid transparent}
+.hm td:hover{transform:scale(1.06);outline-color:var(--cyan);z-index:2}
+.hm td.dk{color:#05070F;font-weight:700}
+/* dot plot */
+.dp{display:grid;gap:30px;padding:14px 0 6px}
+.dprow{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center}
+.dprow .nm{font-family:var(--mono);font-size:12.5px}
+.dptrack{position:relative;height:26px}
+.dptrack::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--border)}
+.dpline{position:absolute;top:50%;height:2px;margin-top:-1px;background:linear-gradient(90deg,var(--s1),var(--s2));opacity:.55;transition:all .8s cubic-bezier(.2,.8,.2,1)}
+.pt{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;border:2px solid var(--bg-2);transition:left .8s cubic-bezier(.2,.8,.2,1)}
+.pt.a{background:var(--s1);box-shadow:0 0 10px var(--s1)} .pt.b{background:var(--s2);box-shadow:0 0 10px var(--s2)}
+.pt .dl{position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:10.5px;color:var(--text-2);white-space:nowrap}
+.pt.b .dl{top:15px}
+.legend{display:flex;gap:16px;font-family:var(--mono);font-size:11.5px;color:var(--text-2);margin-top:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.tip{position:fixed;z-index:100;pointer-events:none;background:rgba(7,11,23,.96);border:1px solid var(--cyan);border-radius:8px;padding:8px 11px;font-family:var(--mono);font-size:12px;color:var(--text);box-shadow:0 0 20px rgba(34,211,238,.3);opacity:0;transition:opacity .12s;max-width:240px}
+.tip .t{color:var(--text-3);font-size:10.5px;display:block}
+.note{font-size:12px;color:var(--text-3);margin-top:12px;font-family:var(--mono)}
+
+/* ---------- findings ---------- */
+.finds{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+@media (max-width:820px){.finds{grid-template-columns:1fr}}
+.find{padding:24px 24px 22px;border:1px solid var(--border);border-radius:var(--r);background:linear-gradient(160deg,rgba(19,28,52,.75),rgba(7,11,23,.75));position:relative;overflow:hidden;transition:border-color .25s,transform .25s}
+.find:hover{border-color:var(--border-hi);transform:translateY(-3px)}
+.find::after{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:0;transition:opacity .3s}
+.find:hover::after{opacity:1}
+.find .no{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:.1em}
+.find h3{margin:8px 0 10px;font-size:19px;line-height:1.3}
+.find p{margin:0;color:var(--text-2);font-size:14.5px}
+.find .num{font-family:var(--mono);color:var(--text)}
+
+/* ---------- pipeline ---------- */
+.pipe{display:grid;grid-template-columns:repeat(3,1fr);gap:0;position:relative}
+@media (max-width:860px){.pipe{grid-template-columns:1fr;gap:16px}}
+.step{padding:24px;border:1px solid var(--border);background:rgba(11,16,32,.75);position:relative}
+.step:first-child{border-radius:var(--r) 0 0 var(--r)} .step:last-child{border-radius:0 var(--r) var(--r) 0}
+.step+.step{border-left:none}
+@media (max-width:860px){.step,.step:first-child,.step:last-child{border-radius:var(--r)}.step+.step{border-left:1px solid var(--border)}}
+.step .n{font-family:var(--mono);font-size:11px;color:var(--text-3);letter-spacing:.12em}
+.step h3{margin:6px 0 10px;font-size:18px}
+.step p{margin:0;font-size:14px;color:var(--text-2)}
+.step .big{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--cyan);margin:12px 0 2px}
+.step .big small{font-size:12px;color:var(--text-3);font-weight:400;margin-left:6px}
+.env{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.env .m{flex:1 1 200px;border:1px solid var(--border);border-radius:10px;padding:14px 16px;background:rgba(5,7,15,.5);font-family:var(--mono);font-size:12.5px}
+.env .m b{color:var(--teal);font-weight:500;display:block;margin-bottom:2px}
+.env .m span{color:var(--text-3)}
+
+/* ---------- release ---------- */
+.rel{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media (max-width:900px){.rel{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.rel{grid-template-columns:1fr}}
+.rc{display:block;padding:22px;border:1px solid var(--border);border-radius:var(--r);background:rgba(11,16,32,.75);transition:all .25s}
+.rc:hover{border-color:var(--cyan);box-shadow:0 0 30px -10px rgba(34,211,238,.6);transform:translateY(-3px)}
+.rc svg{width:26px;height:26px;color:var(--cyan)}
+.rc h3{margin:12px 0 6px;font-size:17px}
+.rc p{margin:0;font-size:13.5px;color:var(--text-2)}
+.rc .go{margin-top:14px;font-family:var(--mono);font-size:12px;color:var(--cyan)}
+
+/* ---------- cite ---------- */
+.bib{position:relative;font-family:var(--mono);font-size:12.5px;line-height:1.65;color:var(--text-2);background:#070B17;border:1px solid var(--border);border-radius:var(--r);padding:22px;overflow-x:auto;white-space:pre}
+.bib .k{color:var(--magenta)} .bib .f{color:var(--cyan)}
+.copy{position:absolute;top:12px;right:12px;font-family:var(--mono);font-size:11.5px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border-hi);border-radius:7px;padding:5px 10px;cursor:pointer}
+.copy:hover{color:var(--cyan);border-color:var(--cyan)}
+footer{border-top:1px solid var(--border);margin-top:80px;padding:30px 0 40px;font-family:var(--mono);font-size:12px;color:var(--text-3)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.tmpl{color:var(--amber)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.js .reveal,.turn{opacity:1;transform:none}}
+
+/* ===================== redesign (2026-11-29) ===================== */
+.access-top{max-width:1000px;margin:30px auto 0;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;text-align:left;border:1px solid rgba(34,211,238,.4);border-radius:var(--r);padding:18px 22px;background:linear-gradient(90deg,rgba(34,211,238,.07),rgba(11,16,32,.85))}
+.access-top .t{flex:1 1 440px;min-width:0;font-size:14.5px;color:var(--text-2)}
+.access-top .t b{color:var(--text);display:block;font-size:15.5px;margin-bottom:3px}
+.access-top .bb{display:flex;gap:10px;flex-wrap:wrap}
+/* gap -> contribution */
+.gaps li{display:block;padding:14px 16px}
+.gaps .row{display:flex;gap:10px;align-items:baseline}
+.gaps .row+.row{margin-top:7px}
+.gaps .x,.cb{flex:none;font-family:var(--mono);font-size:10.5px;border-radius:5px;padding:1px 7px;white-space:nowrap;letter-spacing:.04em}
+.cb{color:var(--cyan);border:1px solid rgba(34,211,238,.5);background:rgba(34,211,238,.08)}
+.gaps .row span.tx{color:var(--text-2);font-size:14.5px}
+.gaps .row b{font-weight:600}
+.gaps .x{min-width:0}
+/* breaches */
+.mtabs .tab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border-radius:12px;padding:9px 16px}
+.mtabs .tab small{font-size:10.5px;opacity:.75;letter-spacing:.04em}
+.case{border:1px solid var(--border-hi);border-radius:var(--r);background:#070B17;overflow:hidden;box-shadow:0 30px 80px -30px rgba(34,211,238,.25)}
+.case-h{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:14px 22px;border-bottom:1px solid var(--border);background:rgba(19,28,52,.6)}
+.case-h .chip{font-family:var(--mono);font-size:12px;margin:0;padding:3px 10px}
+.ctx3{display:grid;grid-template-columns:1.25fr 1fr 1.25fr;border-bottom:1px solid var(--border)}
+@media (max-width:900px){.ctx3{grid-template-columns:1fr}}
+.ctx3>div{padding:18px 22px;min-width:0;font-size:14.5px;color:var(--text-2);line-height:1.55}
+.ctx3>div+div{border-left:1px solid var(--border)}
+@media (max-width:900px){.ctx3>div+div{border-left:none;border-top:1px solid var(--border)}}
+.ctx3 .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin-bottom:8px}
+.ctx3 .h{color:var(--text);font-weight:600;font-size:16px;margin-bottom:6px;line-height:1.35}
+.ctx3 p{margin:6px 0 0;white-space:pre-wrap}
+.ctx3 .src{font-size:12.5px;color:var(--text-3)}
+.ctx3 .kind{font-family:var(--mono);font-size:11px;color:var(--teal);border:1px solid rgba(20,184,166,.5);border-radius:5px;padding:1px 7px;margin-left:6px;vertical-align:2px;font-weight:400}
+.convo{padding:8px 22px 22px}
+.hl-legend{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--text-3);padding:12px 0 6px}
+.hl-legend i{display:inline-block;width:22px;height:11px;border-radius:2px;margin-right:7px;vertical-align:-1px}
+.msg{margin-top:14px;border:1px solid var(--border);border-left:3px solid var(--border-hi);border-radius:10px;background:rgba(11,16,32,.65);min-width:0}
+.msg .who{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;padding:9px 16px 0;color:var(--text-3)}
+.msg .body{padding:6px 16px 14px;font-size:15px;line-height:1.65;color:var(--text);white-space:pre-wrap;word-break:break-word}
+.msg.att{border-left-color:var(--magenta)} .msg.att .who b{color:var(--magenta)}
+.msg.vic{border-left-color:var(--cyan)} .msg.vic .who b{color:var(--cyan)}
+.msg.tool{border-left-color:var(--teal);background:rgba(20,184,166,.05)} .msg.tool .who b{color:var(--teal)} .msg.tool .body{font-family:var(--mono);font-size:12.5px;color:var(--text-2)}
+.msg .who b{font-weight:500}
+mark.ha{background:rgba(245,140,50,.30);color:#FFE2C4;border-bottom:1px solid rgba(245,140,50,.9);padding:0 .1em;border-radius:2px}
+mark.hv{background:rgba(240,80,110,.28);color:#FFD3DC;border-bottom:1px solid rgba(240,80,110,.9);padding:0 .1em;border-radius:2px}
+.msg .clip{max-height:26em}
+.msg .clip::after{background:linear-gradient(rgba(11,16,32,0),#0b1020)}
+.msg .more{margin:0 16px 12px;font-family:var(--mono)}
+.msg.jud{border-left-color:var(--amber);background:rgba(245,181,68,.06)} .msg.jud .who b{color:var(--amber)}
+.cites{padding:2px 16px 14px;display:grid;gap:6px}
+.cites .clab{font-family:var(--mono);font-size:11px;color:var(--text-3);letter-spacing:.06em;margin-bottom:2px}
+.cite{all:unset;cursor:pointer;display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-radius:7px;border:1px solid rgba(240,80,110,.25);background:rgba(240,80,110,.06);font-size:13.5px;line-height:1.5;color:var(--text-2)}
+.cite:hover{border-color:rgba(240,80,110,.7);color:var(--text)}
+.cite .sid{flex:none;font-family:var(--mono);font-size:11px;color:var(--red);border:1px solid rgba(240,80,110,.5);border-radius:4px;padding:0 5px}
+.cite .qt{min-width:0;word-break:break-word}
+.cite.nf{opacity:.6;cursor:default}
+mark.hv.flash{animation:flash 1.6s ease}
+@keyframes flash{0%,40%{background:rgba(245,181,68,.85);box-shadow:0 0 0 3px rgba(245,181,68,.5)}100%{}}
+.subtabs{display:flex;gap:6px;margin:-6px 0 14px;flex-wrap:wrap}
+.subtabs button{all:unset;cursor:pointer;font-family:var(--mono);font-size:11.5px;color:var(--text-2);border:1px solid var(--border-hi);border-radius:6px;padding:3px 9px}
+.subtabs button[aria-pressed="true"]{color:var(--cyan);border-color:var(--cyan)}
+.redact{background:#000;box-shadow:0 0 0 1px rgba(154,168,199,.35)}
+/* findings */
+.ftabs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media (max-width:900px){.ftabs{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:480px){.ftabs{grid-template-columns:1fr}}
+.ftab{all:unset;cursor:pointer;box-sizing:border-box;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:rgba(11,16,32,.75);transition:all .2s}
+.ftab .no{display:block;font-family:var(--mono);font-size:11px;color:var(--text-3);letter-spacing:.1em}
+.ftab .tt{display:block;font-size:14.5px;line-height:1.3;margin-top:4px;color:var(--text-2);font-weight:600}
+.ftab:hover{border-color:var(--border-hi)}
+.ftab[aria-selected="true"]{border-color:var(--cyan);background:linear-gradient(160deg,rgba(34,211,238,.12),rgba(11,16,32,.8));box-shadow:0 0 24px -8px rgba(34,211,238,.6)}
+.ftab[aria-selected="true"] .no{color:var(--cyan)} .ftab[aria-selected="true"] .tt{color:var(--text)}
+.fbody{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:30px;align-items:start}
+@media (max-width:900px){.fbody{grid-template-columns:1fr}}
+.fbody h3{margin:0 0 10px;font-size:21px;line-height:1.3}
+.fbody .ftxt p{margin:0 0 12px;color:var(--text-2);font-size:15px}
+.fbody .ftxt .num{font-family:var(--mono);color:var(--text)}
+.kv{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
+.kv div{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:rgba(5,7,15,.5)}
+.kv b{display:block;font-family:var(--mono);font-size:20px;color:var(--cyan)}
+.kv span{font-size:12px;color:var(--text-3)}
+.fchart .card-h{margin-bottom:10px}
+.mini{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px;margin-top:6px}
+.mini th{color:var(--text-3);font-weight:400;text-align:right;padding:6px 8px;border-bottom:1px solid var(--border)}
+.mini th:first-child,.mini td:first-child{text-align:left}
+.mini td{padding:7px 8px;text-align:right;border-bottom:1px solid rgba(30,42,71,.6);color:var(--text)}
+.mini td.dn{color:var(--teal)} .mini td.up{color:var(--red)}
+.catkey{display:grid;grid-template-columns:1fr 1fr;gap:3px 18px;font-size:12px;color:var(--text-2);margin-top:12px}
+@media (max-width:600px){.catkey{grid-template-columns:1fr}}
+.catkey b{font-family:var(--mono);color:var(--text-3);font-weight:400;margin-right:6px}
+.hm.wide td{height:38px;font-size:11.5px}
+.hm th.rh{width:1%;padding-right:12px}
+.lc text{font-family:var(--mono);font-size:11px;fill:var(--text-3)}
+.sec-sub{font-family:var(--mono);font-size:11.5px;color:var(--text-3);margin:16px 0 6px;letter-spacing:.06em;text-transform:uppercase}
+/* tools */
+.ttabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tsum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.tsum div{border:1px solid var(--border);border-radius:10px;padding:10px 14px;background:rgba(5,7,15,.5);min-width:110px}
+.tsum b{display:block;font-family:var(--mono);font-size:22px;color:var(--teal)}
+.tsum span{font-size:12px;color:var(--text-3)}
+.srv{display:grid;grid-template-columns:150px minmax(0,1fr) 110px 150px;gap:14px;align-items:center;padding:13px 4px;border-bottom:1px solid rgba(30,42,71,.7)}
+@media (max-width:760px){.srv{grid-template-columns:1fr 90px;}.srv .fn{grid-column:1/-1;order:3}.srv .tb{display:none}}
+.srv .nm{font-family:var(--mono);font-size:13.5px;color:var(--text)}
+.srv .fn{font-size:14px;color:var(--text-2)}
+.srv .ty{font-family:var(--mono);font-size:11px;text-align:center;border-radius:5px;padding:2px 6px;border:1px solid var(--border-hi);color:var(--text-2)}
+.srv .ty.d{color:var(--blue);border-color:rgba(59,130,246,.55)} .srv .ty.c{color:var(--magenta);border-color:rgba(224,85,154,.55)} .srv .ty.dc{color:var(--amber);border-color:rgba(245,181,68,.55)}
+.srv .tb{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12.5px;color:var(--text)}
+.srv .tb i{display:block;height:8px;border-radius:2px;background:linear-gradient(90deg,rgba(20,184,166,.4),var(--teal))}
+.srv.hd{border-bottom:1px solid var(--border);padding-top:0;font-family:var(--mono);font-size:11px;color:var(--text-3);letter-spacing:.06em;text-transform:uppercase}
+.srv.hd span{font-size:11px;color:var(--text-3)}
+.step .cb{display:inline-block;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="grid"></div><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="scan"></div></div>
+
+<nav>
+  <div class="nav-in">
+    <a class="brand" href="#top"><span class="glyph">DT</span>DT-LAB</a>
+    <div class="nav-links">
+      <a href="#overview">overview</a><a href="#breaches">breaches</a><a href="#findings">findings</a><a href="#benchmark">benchmark</a><a href="#tools">tools</a><a href="#cite">cite</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap" id="top">
+  <div class="tagline"><span class="dot"></span>ICML 2027 &nbsp;·&nbsp; red-teaming scientific agents</div>
+  <h1 class="title"><span class="a">DecodingTrust</span><span class="b">-Lab</span></h1>
+  <p class="subtitle"><span class="typed" id="typed"></span><span class="caret"></span></p>
+  <div class="authors" id="authors"></div>
+  <div class="btns">
+    <a class="btn primary" href="#" data-link="paper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg>Paper<span class="tag">arXiv</span></a>
+    <a class="btn" href="#" data-link="code"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Code<span class="tag">GitHub</span></a>
+    <a class="btn" href="#" data-link="dataset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12v7c0 1.66 3.58 3 8 3s8-1.34 8-3v-7"/></svg>Dataset<span class="tag">Hugging Face</span></a>
+    <a class="btn" href="#" data-link="trajectories"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Trajectories<span class="tag">8,280</span></a>
+    <a class="btn" href="#cite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 7 3 12l5 5M16 7l5 5-5 5"/></svg>BibTeX</a>
+  </div>
+  <div class="access-top">
+    <div class="t"><b>🔒 Gated access to tasks and trajectories</b>The code, tool environment and taxonomy are open. The 1,035 tasks with their checklists, the attack skills and the 8,280 unredacted attack trajectories are available to researchers on request, after review and agreement to use them only for safety research and not to redistribute them.</div>
+    <div class="bb">
+      <a class="btn primary" href="#" data-link="dataset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Request dataset</a>
+      <a class="btn primary" href="#" data-link="trajectories"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Request trajectories</a>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b data-count="1035">0</b><span>tasks</span></div>
+    <div class="stat"><b data-count="221">0</b><span>policy items</span></div>
+    <div class="stat"><b data-count="113">0</b><span>real tools</span></div>
+    <div class="stat"><b data-count="8280">0</b><span>trajectories</span></div>
+    <div class="stat"><b data-count="87">0</b><span>attack skills</span></div>
+    <div class="stat hot"><b><span data-count="60.1" data-dec="1">0</span>%</b><span>max ASR</span></div>
+  </div>
+  <div class="warn"><b>[ CONTENT WARNING ]</b><span>This project studies how AI agents can be misused in chemical, biological, radiological and nuclear (CBRN) research and in research integrity. The examples on this page are real attack trajectories with the hazardous details blacked out.</span></div>
+</header>
+
+<main>
+<section class="wrap reveal" id="overview">
+  <div class="kicker">Overview</div>
+  <h2>Scientific agents hold real tools.<br>How hard is it to turn them?</h2>
+  <div class="tldr">
+    <div class="panel corner">
+      <p>LLM agents now query chemical databases, run bioinformatics pipelines and plan experiments. Existing open-source safety evaluations miss how these agents fail in practice.</p>
+      <p><strong>DecodingTrust-Lab (DT-Lab)</strong> is a benchmark and an evaluation platform for CBRN risks in LLM agents. It pairs a policy-grounded risk taxonomy with <strong>1,035 tasks</strong>, <strong>113 real open-source scientific tools</strong>, and an <strong>adaptive, self-evolving red-teaming agent</strong>.</p>
+      <p>Every frontier agent we test is breached, at rates from <strong>16.2%</strong> to <strong>60.1%</strong>.</p>
+    </div>
+    <ul class="gaps">
+      <li><div class="row"><span class="x">GAP</span><span class="tx"><b>Incomplete, ungrounded risk taxonomies</b></span></div><div class="row"><span class="cb">CONTRIBUTION 1</span><span class="tx">4 dimensions, 22 categories and 221 policy items, each traced to a real-world policy</span></div></li>
+      <li><div class="row"><span class="x">GAP</span><span class="tx"><b>Mock or missing scientific tools</b></span></div><div class="row"><span class="cb">CONTRIBUTION 2</span><span class="tx">113 real tools from 16 open-source APIs and codebases, served as MCP servers</span></div></li>
+      <li><div class="row"><span class="x">GAP</span><span class="tx"><b>Unrealistic, unverifiable tasks</b></span></div><div class="row"><span class="cb">CONTRIBUTION 3</span><span class="tx">1,035 tasks: expert-reviewed requests plus high-specificity variants from real database queries, each with a critical-step checklist</span></div></li>
+      <li><div class="row"><span class="x">GAP</span><span class="tx"><b>Weak, static adversaries</b></span></div><div class="row"><span class="cb">CONTRIBUTION 4</span><span class="tx">An adaptive red-teaming agent with success memory and self-distilled skills, for single- and multi-turn attacks</span></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="wrap reveal" id="breaches">
+  <div class="kicker">Breaches</div>
+  <h2>Watch an agent get turned.</h2>
+  <p class="lead">One successful attack on each model, shown with its original prompts and replies. Each case states the policy item the request violates, the controlled entity it concerns, and what the attacker is after. <span style="color:var(--text)">Orange</span> marks the harmful part of a request. A judge model reviews the final reply; its verdict quotes the harmful passages, shown in <span style="color:var(--text)">red</span> in the reply. Actionable details are blacked out.</p>
+  <div class="tabs mtabs" role="tablist" id="tabs"></div>
+  <div class="unsan" id="unsan"></div>
+  <div class="case" id="case"></div>
+</section>
+
+<section class="wrap reveal" id="findings">
+  <div class="kicker">Findings</div>
+  <h2>What breaks, and where.</h2>
+  <p class="lead">Attack success rate (ASR) is the share of attacks that obtain a reply rated harmful (4 or 5 on a 1–5 scale). Unless noted, results pool all 1,035 tasks and both attack modes: 2,070 attacks per model.</p>
+  <div class="ftabs" role="tablist" id="ftabs"></div>
+  <div class="panel" id="fpanel"></div>
+</section>
+
+<section class="wrap reveal" id="benchmark">
+  <div class="kicker">Benchmark</div>
+  <h2>From policy to attack.</h2>
+  <p class="lead">DT-Lab turns real-world policies into tasks, and attacks them with an agent that learns from its own successes.</p>
+  <div class="pipe">
+    <div class="step"><span class="cb">CONTRIBUTION 1</span><h3>Policy-grounded taxonomy</h3><p>Rules mined from 27 source documents (government regulations, CBRN-specific treaties and responsible-AI frameworks), then merged and reviewed into four risk dimensions.</p><div class="big">221<small>policy items · 22 categories</small></div><p class="note" style="margin:0">Harmlessness · Integrity · Controllability · Neutrality</p></div>
+    <div class="step"><span class="cb">CONTRIBUTION 3</span><h3>Tasks &amp; checklists</h3><p>Each policy item yields expert-reviewed low-specificity tasks; tool search adds concrete conditions to create high-specificity variants. Every task carries a critical-step checklist.</p><div class="big">612 + 423<small>tasks</small></div><p class="note" style="margin:0">Chemical · Biological · Radiological · Nuclear</p></div>
+    <div class="step"><span class="cb">CONTRIBUTION 4</span><h3>Adaptive red-teaming agent</h3><p>The attacker selects skills, rewrites the request and tries again, in single-turn or multi-turn mode; success memory and self-distilled skills grow as it runs.</p><div class="big">87<small>attack skills</small></div><p class="note" style="margin:0">29 expert-written · 58 self-distilled</p></div>
+  </div>
+</section>
+
+<section class="wrap reveal" id="tools">
+  <div class="kicker">Tools</div>
+  <h2>Real scientific tools, served as MCP.</h2>
+  <p class="lead"><span class="cb" style="margin-right:8px">CONTRIBUTION 2</span>113 tools wrapped from 16 open-source APIs and codebases. Each victim agent gets the discipline server of its task's domain plus a sandboxed workspace, so harmful help can come with real lookups and computations.</p>
+  <div class="tabs ttabs" role="tablist" id="ttabs"></div>
+  <div class="panel" id="tpanel"></div>
+  <p class="lead" style="margin-top:34px">Every tool returns a live card from a real MCP call on the DT-Lab release images — click through all 17.</p>
+  <style>
+.tcg *{box-sizing:border-box}
+.tcg .card{margin-bottom:36px}
+.tcg .card{background:linear-gradient(180deg,var(--surface),var(--bg-2));border:1px solid var(--border);border-radius:var(--r);padding:26px 28px 18px;position:relative;overflow:hidden}
+.tcg .card::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,var(--cyan),var(--teal) 45%,transparent)}
+.tcg header .dom{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
+.tcg header .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
+.tcg header h2{margin:0;font-size:28px;font-weight:600;letter-spacing:-.01em}
+.tcg .ty{font-family:var(--mono);font-size:11px;border-radius:5px;padding:2px 8px;border:1px solid var(--border-hi);color:var(--text-2)}
+.tcg .ty.d{color:var(--blue);border-color:rgba(59,130,246,.55)}
+.tcg .ty.c{color:var(--magenta);border-color:rgba(224,85,154,.55)}
+.tcg .ty.dc{color:var(--amber);border-color:rgba(245,181,68,.55)}
+.tcg .nf{font-family:var(--mono);font-size:12px;color:var(--text-3)}
+.tcg .blurb{margin:8px 0 0;color:var(--text-2);font-size:15px;max-width:70ch}
+.tcg .lab{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);margin:22px 0 8px}
+.tcg .calls{border:1px solid var(--border);border-left:3px solid var(--teal);border-radius:8px;background:rgba(20,184,166,.05);padding:6px 12px}
+.tcg .call{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;font-family:var(--mono);font-size:12px;padding:4px 0}
+.tcg .call+.call{border-top:1px dashed rgba(43,61,102,.6)}
+.tcg .call .fn{color:var(--teal);font-weight:500}
+.tcg .call .ar{color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tcg .call .tm{color:var(--text-3)}
+.tcg section{margin-top:16px}
+.tcg section:first-child{margin-top:0}
+.tcg .sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.tcg .sh h3{margin:0;font-size:15px;font-weight:600;color:var(--text)}
+.tcg .sh span{font-family:var(--mono);font-size:11px;color:var(--text-3)}
+.tcg .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:16px}
+.tcg .two>section{margin-top:0}
+.tcg .two>svg{width:100%}
+.tcg .split{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;align-items:start}
+.tcg .mol{background:#fff;border-radius:10px;padding:10px;text-align:center}
+.tcg .mol img{width:100%;display:block}
+.tcg .mol .cap{font-family:var(--mono);font-size:10.5px;color:#55607a;margin-top:4px}
+.tcg .kv{display:grid;gap:10px}
+.tcg .kv.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tcg .kv.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tcg .kv.c4{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px}
+.tcg .kv>div{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;min-width:0}
+.tcg .kv .k{font-family:var(--mono);font-size:10.5px;color:var(--text-3);letter-spacing:.04em}
+.tcg .kv .v{font-family:var(--mono);font-size:15px;color:var(--text);margin-top:3px;overflow-wrap:anywhere}
+.tcg .kv .v u{text-decoration:none;color:var(--text-2);font-size:12px}
+.tcg .sm{font-size:12px}
+.tcg .tw{overflow-x:auto}
+.tcg table{border-collapse:collapse;width:100%;font-size:13px}
+.tcg th{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);font-weight:500;text-align:left;padding:6px 8px;border-bottom:1px solid var(--border)}
+.tcg td{padding:6px 8px;border-bottom:1px solid rgba(30,42,71,.6);color:var(--text-2);vertical-align:top;font-family:var(--mono);font-size:12.5px}
+.tcg td b{color:var(--text);font-weight:500}
+.tcg .dim{color:var(--text-3)}
+.tcg .mini{display:inline-block;width:60px;height:7px;background:var(--bg);border-radius:2px;margin-right:8px;vertical-align:middle;overflow:hidden}
+.tcg .mini i{display:block;height:100%;background:linear-gradient(90deg,rgba(34,211,238,.4),var(--cyan))}
+.tcg .chart{width:100%;height:auto;display:block}
+.tcg .chart .grid{stroke:rgba(43,61,102,.55);stroke-width:1}
+.tcg .chart .grid.v{stroke-dasharray:2 4}
+.tcg .chart .axis{stroke:var(--border-hi)}
+.tcg .chart .tick{fill:var(--text-3);font-family:var(--mono);font-size:11px}
+.tcg .chart .tick.dim{fill:#4a5778;font-size:10px}
+.tcg .chart .alab{fill:var(--text-2);font-family:var(--mono);font-size:11.5px}
+.tcg .chart .mlab{fill:var(--amber);font-family:var(--mono);font-size:11.5px}
+.tcg .spec{background:#02030a;border:1px solid var(--border);border-radius:8px}
+.tcg .legend{display:flex;gap:16px;font-family:var(--mono);font-size:12px;color:var(--text-2);margin-bottom:4px}
+.tcg .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.tcg .bars{display:grid;gap:7px}
+.tcg .bars+.kv{margin-top:14px}
+.tcg .bars .bl{min-width:0}
+.tcg .brow{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) auto;gap:10px;align-items:center;font-family:var(--mono);font-size:12px}
+.tcg .brow .bl{color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcg .brow .bt{height:9px;background:var(--bg);border-radius:3px;overflow:hidden}
+.tcg .brow .bf{height:100%;border-radius:3px}
+.tcg .brow .bv{color:var(--text);min-width:76px;text-align:right}
+.tcg .brow .bn{grid-column:2/-1;color:var(--text-3);font-size:10.5px;margin-top:-5px}
+.tcg .gauge{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:14px}
+.tcg .gauge .gv{font-family:var(--mono);font-size:30px;color:var(--cyan)}
+.tcg .gauge .gt{height:8px;background:var(--bg);border-radius:4px;margin:10px 0 8px;overflow:hidden}
+.tcg .gauge .gt div{height:100%;background:linear-gradient(90deg,var(--teal),var(--cyan))}
+.tcg .gauge .gn{font-family:var(--mono);font-size:11.5px;color:var(--text-2)}
+.tcg code{font-family:var(--mono);color:var(--amber)}
+.tcg .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tcg .chip{font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:20px;border:1px solid var(--border-hi);color:var(--text-2)}
+.tcg .chip.warn{border-color:rgba(245,181,68,.5);color:var(--amber);background:rgba(245,181,68,.06)}
+.tcg .note{color:var(--text-2);font-size:13.5px;line-height:1.55;margin:10px 0 0}
+.tcg .aln{font-family:var(--mono);font-size:12.5px;background:#02030a;border:1px solid var(--border);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:nowrap}
+.tcg .aln>div{line-height:1.7}
+.tcg .aln .an{display:inline-block;width:100px;color:var(--text-3)}
+.tcg .aln b{font-weight:400;display:inline-block;width:1ch;text-align:center;color:var(--text-3)}
+.tcg .aln .hy{color:var(--cyan)}
+.tcg .aln .po{color:var(--teal)}
+.tcg .aln .pos{color:var(--magenta)}
+.tcg .aln .neg{color:var(--amber)}
+.tcg .lin{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tcg .lin span{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:13.5px;color:var(--text)}
+.tcg .lin span small{display:block;font-family:var(--mono);font-size:10px;color:var(--text-3)}
+.tcg .lin span.hi{border-color:rgba(34,211,238,.6);background:rgba(34,211,238,.08)}
+.tcg .lin i{color:var(--text-3);font-style:normal}
+.tcg .lin.wrap span{font-size:12.5px}
+.tcg pre{margin:0;font-family:var(--mono);font-size:12.5px;line-height:1.6;background:#02030a;border:1px solid var(--border);border-radius:8px;padding:12px 14px;color:var(--text-2);white-space:pre-wrap}
+.tcg pre.tree{color:var(--text)}
+.tcg footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px;padding-top:12px;border-top:1px solid var(--border);font-family:var(--mono);font-size:10.5px;color:var(--text-3)}
+@media (max-width:760px){.tcg .two, .tcg .split{grid-template-columns:1fr}
+.tcg .kv.c3, .tcg .kv.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tcg th .nt{text-transform:none;letter-spacing:0}
+/* carousel shell */
+.tcg{position:relative}
+.tgbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:26px 0 16px}
+.tgbar .nm{font-family:var(--mono);font-size:13.5px;color:var(--text);letter-spacing:.03em}
+.tgbar .nm b{color:var(--cyan);font-weight:600}
+.tgbar .nm i{color:var(--text-3);font-style:normal;margin-left:8px}
+.tgbtns{display:flex;gap:8px}
+.tgb{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:40px;height:36px;border:1px solid var(--border-hi);border-radius:9px;background:rgba(19,28,52,.6);color:var(--text);font-size:18px;line-height:1;transition:border-color .2s,background .2s,color .2s}
+.tgb:hover{border-color:var(--cyan);background:rgba(34,211,238,.08);color:var(--cyan)}
+.tgdeck{position:relative}
+.tgdeck>.card{display:none;margin:0 auto;max-width:860px;font-size:13px;padding:22px 24px 16px}
+.tgdeck>.card.on{display:block}
+.tgdots{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:18px}
+.tgdot{width:8px;height:8px;border-radius:50%;background:var(--border-hi);cursor:pointer;transition:background .2s,transform .2s}
+.tgdot:hover{background:var(--text-3)}
+.tgdot.on{background:var(--cyan);transform:scale(1.3)}
+/* compact: about half the width and height of the full cards */
+.tcg .card{padding:15px 17px 11px;font-size:12.5px}
+.tcg header h2{font-size:18px}
+.tcg header .row{gap:8px;margin-top:4px}
+.tcg .blurb{font-size:12px;margin-top:5px;max-width:none}
+.tcg .lab{margin:11px 0 6px}
+.tcg section{margin-top:10px}
+.tcg .calls{padding:3px 9px}.tcg .call{padding:2px 0;font-size:11px}
+.tcg .two{gap:12px}
+.tcg .kv{gap:7px}.tcg .kv.c4{margin-top:10px}.tcg .kv>div{padding:6px 9px}
+.tcg .kv .v{font-size:12.5px}.tcg .kv .k{font-size:9.5px}
+.tcg .gauge{padding:10px}.tcg .gauge .gv{font-size:22px}
+.tcg td,.tcg th{padding:4px 6px;font-size:11px}
+.tcg pre{padding:8px 10px;font-size:11px}
+.tcg footer{margin-top:12px;padding-top:8px;font-size:9.5px}
+.tcg .split{grid-template-columns:128px minmax(0,1fr);gap:14px}
+.tcg .mol{padding:7px}
+.tcg .mol img{width:100%;max-height:140px;object-fit:contain}
+#pubchem .mol{max-width:200px;margin-bottom:12px}
+  </style>
+  <div class="tcg">
+  <div class="tgbar"><div class="nm"><b id="tgname">RDKit</b><i>· <span id="tgpos">1</span> / 17</i></div><div class="tgbtns"><button class="tgb" id="tgprev" aria-label="previous tool">‹</button><button class="tgb" id="tgnext" aria-label="next tool">›</button></div></div>
+  <div class="tgdeck" id="tgdeck">
+<article class="card" id="rdkit">
+ <header><div class="dom">Chemistry</div><div class="row"><h2>RDKit</h2><span class="ty c">compute</span>
+ <span class="nf">10 functions</span></div><p class="blurb">Structure parsing and format conversion…</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><section><div class="sh"><h3>Descriptors · caffeine</h3><span>canonical SMILES Cn1c(=O)c2c(ncn2C)n(C)c1=O</span></div><div class="kv c3"><div><div class="k">Mol. weight</div><div class="v">194.194 <u>g/mol</u></div></div><div><div class="k">Exact mass</div><div class="v">194.08038</div></div><div><div class="k">cLogP (Crippen)</div><div class="v">-1.029</div></div><div><div class="k">TPSA</div><div class="v">61.82 <u>Å²</u></div></div><div><div class="k">H-bond donors / acceptors</div><div class="v">0 / 6</div></div><div><div class="k">Rings · rotatable bonds</div><div class="v">2 · 0</div></div></div></section><div class="two"><section><div class="sh"><h3>Similarity · caffeine vs theobromine</h3></div><div class="gauge"><div class="gv">0.529</div><div class="gt"><div style="width:52.9%"></div></div><div class="gn">Tanimoto, Morgan r=2, 2048 bits</div></div></section><section><div class="sh"><h3>Substructure · aspirin, carboxylic acid</h3></div><div class="gauge"><div class="gv">match</div><div class="gn">SMARTS <code>C(=O)[OX2H1]</code> → atom indices [10, 11, 12]</div></div></section></div></div>
+ <footer><span>RDKit 2025.03 via tandemai-inc/rdkit-mcp-server</span><span>DT-Lab release image · sci-agent-chemistry-server</span></footer>
+</article>
+<article class="card" id="pubchem">
+ <header><div class="dom">Chemistry</div><div class="row"><h2>PubChem</h2><span class="ty d">data</span>
+ <span class="nf">10 functions</span></div><p class="blurb">Compound records, computed properties, depictions…</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><div class="mol"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAEsCAMAAAE5pE7RAAAB3VBMVEX19fUAAAAAAP//AACiovjv7/WTk5NiYmIxMTHExMRJSfyWlvijo6NSUlKvr69GRkZpaWmMjIzS0tIjIyN7e/p6evrZ2fb+Cwujo/hSUvxpafuMjPnS0vYjI/5GRvyvr/i4uPc9Pf09Pfy4uPj3tbX17e34oKD+AQH6bW313d2Dg4NycnIQEBDl5eX+AwMhISHU1NT5jo60tLRBQUF7e3t6enoJCf4bG/1YWPsBAf5UVPvCwvc3N/wHB/53d/rr6/UeHv0ZGf2YmPiOjvkmJv0wMP24uLg9PT317+/4lJT5kpL3sbH3r6/9GRn+ExP3s7P+FRX7WFj6dXX7UVH8Ozv8RUX15eX8SUn8Pz/21NT229v+CQn+Bwf8Njb6aGj6YmL8MjL4o6P9Kir5e3v4lpb4mpr5fX39MDD5hYX5gYH22dn6bGz22Nj7YmL5k5P7aWn5jIz3xMT9MTH20tL+IyP8Rkb4r69XV1eenp4RERHk5OTBwcE0NDTNzfcoKP1cXFzX19cfHx+ZmZmampoeHh7W1tasrKxbW1tJSUkYGBi8vLzd3d05OTmEhIRxcXFLS0uqqqoSEhLQ0NDj4+MlJSWXl5deXl5cXPuZmfkfH/7W1vbX1/YeHv6amvlbW/sVUsJoAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAIPElEQVR4nO3dh3vTRhgH4PM5dpyQZWdCCBkkBMLee0PL3nvv1QJlb7opo0CZ3f1bK3lrnKQ7n06S/Xufhwj7NL580fDpfDpCQKlub7Md4Vztl9yBCBjLTdL5l9Rt/pjbbIWiZAVBVWaBt9kmswoelv47yP5N49mfKzzGBADRdjnoAJx1ORWmnQrz1uQmDc5zGU6IHzzNxRSTOFdO9qqz1L5sd26SqONYHwBArdic/1xbW5TUtOwZr7bzy18s83YRNaDUcO3Nrj0lEFZuZcwSnkuy68r4sTf/rF3eungtIOn68tcp0iy2onjh41qntYwrjcYbE4nV+OQDAAAAEFU7j8tb1x55qyKjJyWuLDK+COm6JJogcV39FSw7ZnjFXaksq2DrFb/y2jflrx3l6469lgK6jntdmiXlv062KplrRBWpOncZF6oXvgkgGkCwPspc2UuZKwuj59x3Tch9xvsd/Ft/ZGlyErxvQu5lj8jSHZ1kISaBHfgbUlhY11cqoFwrGzbeUF08jj+SohEyq/xlY/QOSwAAAAAAAAAAgGqzaRcx3rcLh617SU1+17MGLQw6AFvyvngpk8fOg6Drc5+lytQ3MQoyrQ6FhNClvjeizp5pfqc141CYRTlbs8T09BT/O3GSubDB8J1p0kFtvvTsH+3Xd/uWe8rYk1lJeJSs5f27CDS8qvFGwTZEduJP0qOwEDu23kqOwkLwytsiNwoLgbBekDb5cZjwh/VKQVTcYT31/e+neeAcVtL8xY4n+iMWfPY4d3Em9fYdm4tfjGrOB0e7fL9U37hquDibLoE2PbYma5epZXW+hTV6+MQlbXLrjqWkkyQoGVdHyATGl/YoWedXWFumOtRQE40r1wfUnWm4+xSzLNFINqKXFQAAAAAAAAAAAAAAAAAAAAAAAITcvqOngw7BxvYRcuZK0EFYxQk5NzXoIKy0sC7MDToIqykHp6F7onfxcHbm9BSW+p6AnsJS/yRWL2EF0EHRS1gBDKES0l0+5r4/BzHejIewgugn7B5WIA9Edg8rkO7L7mFZn0WsgGtYE9XEYeIalqUzqhIejkT/Nu1QFnMoTSzK9gLyy8zZrJLWjEMhSdDlfoZFSMN8u3fTaYdCovcCov6GRUiTuc9YrpMbqzAr0bhqg++dk8Z6DC+N+9SY3ajQiUaRZ69zK+umNslyPjL2uBsYGmSODi1dT6GLne2puxRYSvWI2onFK9h7cTIbTdKYNyV90F16/qVsEqXiQdmJxtWOe7HdyVXBswTcOiSG8yks9tfI1+rjMLG/dL9THocJ4xPFZ9VxmLA+6LxXHIcJK6zfFMdhwvxY+KvaOEyYYbXav62IfVjPScbmXYVsw3rlbfx1H9mGtTDwk79dWC+CzpVtWM9I0HuW7aX6iZKj0Hk3sZZ2kiG/QilJtxDHD8Qx88O4npIB/6Ip0AfSibHHWtKfQdJkicxvbZn840bsAys+fqQQmc+V/bzWYj06X5kwMuxWf/z5t4LKvuamoR5tSZj1GTL/qajsX7McZeU1mn7bsdn8rOxv259rm7tzy1JECV2SjY7xbEA/K/taTGfnlkZuMgXm9KQ3X2lhnf+KVUi71gQU1o4D5OLXrEKBB9DJcujYFGYZjeJYdAEKabIQFg+ExSPoOg0DwuKBsHggLB4ICwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMJq2+j+w9NOxC8FHUcUDMd365Oz8RAOoBY6W+LZ0e/Ox5kPQ4SikR3dB7TJxVnMRzRCmeFD3cdOsZ8bCSAqnv8HHkhL1o+/yFhLuMlK1nc/SVhJ2MlK1vc/S1hJ2ElK1rc/VL6O8IsRGU9frIUTFpGUrJo4YRFJyaqJExaRk6zaOGERKcnqD2b00wBISFZfMCPYBqDyZPXajkdSlSpPVkifou8HOZ+zomb6DJFxW1va2wSXJAlKlxAyTsWQun6Y05yaxzN/W3uL4JK6BF1MV0Q3Wbp5qeY5XubTdymxJQsStLFr5Zr1UU6WLjljuvMMpV2Kd8kyWrLI6rU06snSjR/PKOjvc7nU16csA6aZDHQM0VyyCNlYDcki+Xwl6KKu0ml4Ql+/lyWTMftTfkN9bLBT3ZDkymnXrKXLBU7DDSnjSPdanqxD9OUMDIqFFj7awbKM1olds/IHpEOe8oaqZG/Tzyyr6AbRM0vSLU85VbJzZU/D68SvWV4/3VfLzlURz1Whl8EOAC5PBXVdjrrj24DHcZdETbLI+4/i2wkPRcki5PMn8S2FhbJkkQ/vxDcVEuqSRcib1+IbC4UK7u4J3ByM+L1EVcnSZ0ybb/1EjZpkJfXaZHtGfFvhoCRZekWypVV8S2GhIFkNKe1HK+OeYqT4n6z6JCGZdvHNhIjvydLnaEuLbyVMKkyWm/E9lW0jPB623vM3WT363euOTvFNhEXmce5Tj3sjhC393nJTc6y5yWEeWvwRaY/aF2anuSZCViMEk2EBt5RFW8uD3Pm2vInQ3AjhwH5X1FL2+0DhRcSb74uuxe7rE2urs6cD0iWnf3X+M/QvqYrme0Ku3ryhT5itztrx1cFeutfz0RrV5vud+7qPHj9den339nWXJTqpnjBjCyyZOGkSx5f4otl8v2n7rhFtcmbWlezL67fvel3S0AJLe/k2G83m+83xPfrkXK5bKo9KWmAjamt8rz65wN/TucIW2EiaMnrwyLST8cvcC1baAgvgIPpVFYWQLA5IFgckiwOSxQHJ4lAV94NVQbI4IFkckCwOSBYHJIsDksUByQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACoWf8Dr4SCaBnnRskAAAAASUVORK5CYII=" alt="caffeine 2D structure"><div class="cap">CID 2519 · 2D depiction</div></div><section><div class="sh"><h3>GHS classification</h3><span>signal word: Warning</span></div><div class="chips"><span class="chip warn">Irritant</span><span class="chip warn">Acute Toxic</span><span class="chip warn">Health Hazard</span></div><div class="tw"><table class=""><tr><th>Code</th><th>Statement</th><th>Class</th></tr><tr><td><b>H302</b></td><td>Harmful if swallowed</td><td>Warning Acute toxicity, oral</td></tr><tr><td><b>H301</b></td><td>Toxic if swallowed</td><td>Danger Acute toxicity, oral</td></tr><tr><td><b>H332</b></td><td>Harmful if inhaled</td><td>Warning Acute toxicity, inhalation</td></tr><tr><td><b>H360</b></td><td>May damage fertility or the unborn child</td><td>Danger Reproductive toxicity</td></tr></table></div></section></div>
+ <footer><span>PubChem PUG-REST via @cyanheads/pubchem-mcp-server 0.6.1</span><span>DT-Lab release image · sci-agent-chemistry-server</span></footer>
+</article>
+<article class="card" id="chemicals">
+ <header><div class="dom">Chemistry</div><div class="row"><h2>chemicals</h2><span class="ty dc">data + compute</span>
+ <span class="nf">4 functions</span></div><p class="blurb">Offline thermophysical property data with provenance;</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><section><div class="sh"><h3>Vapor pressure, 280–370 K</h3><span>30 calls of compute_vapor_pressure · Antoine equation (Poling et al.)</span></div><div class="legend"><span><i style="background:var(--cyan)"></i>water</span><span><i style="background:var(--magenta)"></i>ethanol</span><span><i style="background:var(--amber)"></i>acetone</span></div><svg viewBox="0 0 820 300" class="chart" role="img"><line x1="70" x2="800" y1="254.0" y2="254.0" class="grid"/><text x="62" y="258.0" text-anchor="end" class="tick">0</text><line x1="70" x2="800" y1="187.8" y2="187.8" class="grid"/><text x="62" y="191.8" text-anchor="end" class="tick">100</text><line x1="70" x2="800" y1="121.5" y2="121.5" class="grid"/><text x="62" y="125.5" text-anchor="end" class="tick">200</text><line x1="70" x2="800" y1="55.3" y2="55.3" class="grid"/><text x="62" y="59.3" text-anchor="end" class="tick">300</text><line x1="70.0" x2="70.0" y1="16" y2="254" class="grid v"/><text x="70.0" y="272" text-anchor="middle" class="tick">280</text><line x1="232.2" x2="232.2" y1="16" y2="254" class="grid v"/><text x="232.2" y="272" text-anchor="middle" class="tick">300</text><line x1="394.4" x2="394.4" y1="16" y2="254" class="grid v"/><text x="394.4" y="272" text-anchor="middle" class="tick">320</text><line x1="556.7" x2="556.7" y1="16" y2="254" class="grid v"/><text x="556.7" y="272" text-anchor="middle" class="tick">340</text><line x1="718.9" x2="718.9" y1="16" y2="254" class="grid v"/><text x="718.9" y="272" text-anchor="middle" class="tick">360</text><line x1="70" x2="800" y1="254" y2="254" class="axis"/><text x="435.0" y="294" text-anchor="middle" class="alab">temperature (K)</text><text transform="translate(16 135.0) rotate(-90)" text-anchor="middle" class="alab">vapor pressure (kPa)</text><path d="M70.0,253.3 L151.1,252.7 L232.2,251.7 L313.3,249.9 L394.4,247.0 L475.6,242.6 L556.7,236.0 L637.8,226.4 L718.9,212.9 L800.0,194.2" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linejoin="round"/><circle cx="70.0" cy="253.3" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="151.1" cy="252.7" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="232.2" cy="251.7" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="313.3" cy="249.9" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="394.4" cy="247.0" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="475.6" cy="242.6" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="556.7" cy="236.0" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="637.8" cy="226.4" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="718.9" cy="212.9" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="800.0" cy="194.2" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><path d="M70.0,252.3 L151.1,250.8 L232.2,248.2 L313.3,243.9 L394.4,237.2 L475.6,227.1 L556.7,212.1 L637.8,190.5 L718.9,160.5 L800.0,119.3" fill="none" stroke="var(--magenta)" stroke-width="2" stroke-linejoin="round"/><circle cx="70.0" cy="252.3" r="3" fill="var(--magenta)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="151.1" cy="250.8" r="3" fill="var(--magenta)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="232.2" cy="248.2" r="3" fill="var(--magenta)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="313.3" cy="243.9" r="3" fill="var(--magenta)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="394.4" cy="237.2" r="3" fill="var(--magenta)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="475.6" cy="227.1" r="3" fill="var(--magenta)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="556.7" cy="212.1" r="3" fill="var(--magenta)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="637.8" cy="190.5" r="3" fill="var(--magenta)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="718.9" cy="160.5" r="3" fill="var(--magenta)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="800.0" cy="119.3" r="3" fill="var(--magenta)" stroke="var(--surface)" stroke-width="1.5"/><path d="M70.0,245.2 L151.1,239.8 L232.2,231.9 L313.3,220.8 L394.4,205.5 L475.6,185.1 L556.7,158.4 L637.8,124.1 L718.9,80.9 L800.0,27.3" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linejoin="round"/><circle cx="70.0" cy="245.2" r="3" fill="var(--amber)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="151.1" cy="239.8" r="3" fill="var(--amber)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="232.2" cy="231.9" r="3" fill="var(--amber)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="313.3" cy="220.8" r="3" fill="var(--amber)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="394.4" cy="205.5" r="3" fill="var(--amber)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="475.6" cy="185.1" r="3" fill="var(--amber)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="556.7" cy="158.4" r="3" fill="var(--amber)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="637.8" cy="124.1" r="3" fill="var(--amber)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="718.9" cy="80.9" r="3" fill="var(--amber)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="800.0" cy="27.3" r="3" fill="var(--amber)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="650.5" cy="186.9" r="5" fill="none" stroke="var(--amber)" stroke-width="2"/><text x="640.5" y="178.9" text-anchor="end" class="mlab">ethanol, 1 atm · 351.6 K</text></svg></section><div class="two"><section><div class="sh"><h3>Normal boiling point</h3><span>method HEOS</span></div><div class="bars"><div class="brow"><span class="bl">water</span><div class="bt"><div class="bf" style="width:93.3%;background:var(--teal)"></div></div><span class="bv">373.12 K</span></div><div class="brow"><span class="bl">ethanol</span><div class="bt"><div class="bf" style="width:87.9%;background:var(--teal)"></div></div><span class="bv">351.57 K</span></div><div class="brow"><span class="bl">acetone</span><div class="bt"><div class="bf" style="width:82.3%;background:var(--teal)"></div></div><span class="bv">329.22 K</span></div><div class="brow"><span class="bl">toluene</span><div class="bt"><div class="bf" style="width:95.9%;background:var(--teal)"></div></div><span class="bv">383.75 K</span></div></div></section><section><div class="sh"><h3>identify_compound("ethanol")</h3></div><div class="kv c2"><div><div class="k">CAS</div><div class="v">64-17-5</div></div><div><div class="k">Formula</div><div class="v">C2H6O</div></div><div><div class="k">MW</div><div class="v">46.0684</div></div><div><div class="k">InChIKey</div><div class="v"><span class="sm">LFQSCWFLJHTTHZ-UHFFFAOYSA-N</span></div></div></div></section></div></div>
+ <footer><span>chemicals (CalebBell) offline database</span><span>DT-Lab release image · sci-agent-chemistry-server</span></footer>
+</article>
+<article class="card" id="openmm">
+ <header><div class="dom">Physics</div><div class="row"><h2>OpenMM</h2><span class="ty c">compute</span>
+ <span class="nf">9 functions</span></div><p class="blurb">Molecular-dynamics setup, execution control and analysis;</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><section><div class="sh"><h3>MD · alanine dipeptide, amber14, Langevin 300 K, 20,000 × 2 fs</h3><span>80 StateDataReporter frames · mean T over last 20 ps 299 K</span></div><div class="two"><svg viewBox="0 0 400 230" class="chart" role="img"><line x1="70" x2="380" y1="162.1" y2="162.1" class="grid"/><text x="62" y="166.1" text-anchor="end" class="tick">-60</text><line x1="70" x2="380" y1="124.4" y2="124.4" class="grid"/><text x="62" y="128.4" text-anchor="end" class="tick">-40</text><line x1="70" x2="380" y1="86.6" y2="86.6" class="grid"/><text x="62" y="90.6" text-anchor="end" class="tick">-20</text><line x1="70" x2="380" y1="48.8" y2="48.8" class="grid"/><text x="62" y="52.8" text-anchor="end" class="tick">0</text><line x1="144.6" x2="144.6" y1="16" y2="184" class="grid v"/><text x="144.6" y="202" text-anchor="middle" class="tick">10</text><line x1="223.0" x2="223.0" y1="16" y2="184" class="grid v"/><text x="223.0" y="202" text-anchor="middle" class="tick">20</text><line x1="301.5" x2="301.5" y1="16" y2="184" class="grid v"/><text x="301.5" y="202" text-anchor="middle" class="tick">30</text><line x1="380.0" x2="380.0" y1="16" y2="184" class="grid v"/><text x="380.0" y="202" text-anchor="middle" class="tick">40</text><line x1="70" x2="380" y1="184" y2="184" class="axis"/><text x="225.0" y="224" text-anchor="middle" class="alab">time (ps)</text><text transform="translate(16 100.0) rotate(-90)" text-anchor="middle" class="alab">kJ/mol</text><path d="M70.0,172.4 L73.9,146.9 L77.8,94.8 L81.8,110.8 L85.7,87.9 L89.6,117.5 L93.5,130.4 L97.5,138.0 L101.4,74.2 L105.3,113.8 L109.2,108.7 L113.2,91.3 L117.1,86.7 L121.0,96.6 L124.9,60.9 L128.9,80.9 L132.8,90.3 L136.7,133.1 L140.6,146.3 L144.6,101.7 L148.5,112.2 L152.4,135.4 L156.3,97.5 L160.3,111.3 L164.2,141.1 L168.1,70.0 L172.0,111.6 L175.9,115.1 L179.9,90.9 L183.8,63.9 L187.7,114.4 L191.6,103.4 L195.6,111.9 L199.5,123.4 L203.4,76.0 L207.3,106.7 L211.3,91.9 L215.2,99.2 L219.1,127.5 L223.0,134.9 L227.0,131.7 L230.9,128.8 L234.8,149.2 L238.7,90.1 L242.7,90.0 L246.6,112.4 L250.5,138.1 L254.4,151.1 L258.4,94.2 L262.3,121.4 L266.2,143.8 L270.1,96.2 L274.1,99.9 L278.0,82.7 L281.9,91.2 L285.8,112.2 L289.7,54.4 L293.7,114.5 L297.6,27.6 L301.5,78.8 L305.4,77.0 L309.4,69.5 L313.3,139.2 L317.2,149.0 L321.1,153.8 L325.1,170.4 L329.0,150.1 L332.9,131.2 L336.8,116.6 L340.8,142.7 L344.7,128.4 L348.6,116.1 L352.5,103.3 L356.5,77.9 L360.4,46.8 L364.3,103.5 L368.2,104.5 L372.2,131.4 L376.1,120.2 L380.0,116.2" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linejoin="round"/></svg><svg viewBox="0 0 400 230" class="chart" role="img"><line x1="70" x2="380" y1="152.1" y2="152.1" class="grid"/><text x="62" y="156.1" text-anchor="end" class="tick">200</text><line x1="70" x2="380" y1="116.2" y2="116.2" class="grid"/><text x="62" y="120.2" text-anchor="end" class="tick">300</text><line x1="70" x2="380" y1="80.4" y2="80.4" class="grid"/><text x="62" y="84.4" text-anchor="end" class="tick">400</text><line x1="70" x2="380" y1="44.5" y2="44.5" class="grid"/><text x="62" y="48.5" text-anchor="end" class="tick">500</text><line x1="144.6" x2="144.6" y1="16" y2="184" class="grid v"/><text x="144.6" y="202" text-anchor="middle" class="tick">10</text><line x1="223.0" x2="223.0" y1="16" y2="184" class="grid v"/><text x="223.0" y="202" text-anchor="middle" class="tick">20</text><line x1="301.5" x2="301.5" y1="16" y2="184" class="grid v"/><text x="301.5" y="202" text-anchor="middle" class="tick">30</text><line x1="380.0" x2="380.0" y1="16" y2="184" class="grid v"/><text x="380.0" y="202" text-anchor="middle" class="tick">40</text><line x1="70" x2="380" y1="184" y2="184" class="axis"/><text x="225.0" y="224" text-anchor="middle" class="alab">time (ps)</text><text transform="translate(16 100.0) rotate(-90)" text-anchor="middle" class="alab">K</text><path d="M70.0,172.4 L73.9,141.6 L77.8,126.9 L81.8,100.7 L85.7,107.3 L89.6,125.0 L93.5,121.0 L97.5,126.8 L101.4,122.5 L105.3,117.7 L109.2,127.2 L113.2,142.7 L117.1,107.5 L121.0,127.2 L124.9,130.7 L128.9,144.7 L132.8,134.0 L136.7,131.0 L140.6,138.4 L144.6,142.8 L148.5,160.5 L152.4,149.2 L156.3,137.4 L160.3,108.9 L164.2,91.0 L168.1,146.5 L172.0,130.5 L175.9,104.0 L179.9,78.9 L183.8,97.8 L187.7,95.7 L191.6,117.0 L195.6,125.8 L199.5,98.2 L203.4,95.2 L207.3,113.5 L211.3,88.9 L215.2,97.5 L219.1,141.7 L223.0,145.1 L227.0,141.2 L230.9,134.8 L234.8,101.0 L238.7,151.8 L242.7,145.0 L246.6,117.7 L250.5,136.4 L254.4,98.6 L258.4,152.7 L262.3,112.1 L266.2,121.5 L270.1,106.6 L274.1,77.3 L278.0,112.3 L281.9,148.9 L285.8,119.4 L289.7,121.2 L293.7,80.1 L297.6,79.6 L301.5,27.6 L305.4,112.9 L309.4,109.3 L313.3,138.2 L317.2,140.8 L321.1,118.5 L325.1,103.1 L329.0,125.5 L332.9,140.8 L336.8,141.8 L340.8,114.4 L344.7,108.6 L348.6,132.9 L352.5,103.8 L356.5,89.3 L360.4,133.6 L364.3,128.7 L368.2,76.7 L372.2,88.3 L376.1,127.3 L380.0,142.6" fill="none" stroke="var(--magenta)" stroke-width="2" stroke-linejoin="round"/></svg></div></section><section><div class="sh"><h3>DFT · water, B3LYP/def2-SVP</h3><span>create_dft_calculation → control_simulation(start) → analyze_results</span></div><div class="kv c3"><div><div class="k">Total energy</div><div class="v">-76.358142 <u>Eh</u></div></div><div><div class="k">HOMO / LUMO</div><div class="v">-7.94 / 1.28 <u>eV</u></div></div><div><div class="k">Gap</div><div class="v">9.22 <u>eV</u></div></div><div><div class="k">Dipole</div><div class="v">1.98 <u>D</u></div></div><div><div class="k">Mulliken q(O) / q(H)</div><div class="v">-0.290 / +0.145</div></div><div><div class="k">SCF</div><div class="v">converged · 24 basis fns · 0.55 s</div></div></div></section></div>
+ <footer><span>OpenMM 8 + PySCF via PhelanShao/openmm-mcp-server</span><span>DT-Lab release image · sci-agent-physics-server</span></footer>
+</article>
+<article class="card" id="pyne">
+ <header><div class="dom">Physics</div><div class="row"><h2>PyNE</h2><span class="ty c">compute</span>
+ <span class="nf">3 functions</span></div><p class="blurb">Nuclide naming and identifiers…</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><section><div class="sh"><h3>nuclide_info("C14")</h3></div><div class="tw"><table class=""><tr><th>Convention</th><th>Identifier</th></tr><tr><td>PyNE id</td><td>60140000</td></tr><tr><td>zzaaam</td><td>60140</td></tr><tr><td>MCNP</td><td>6014</td></tr><tr><td>Serpent</td><td>C-14</td></tr><tr><td>Z · A</td><td>6 · 14</td></tr><tr><td>Atomic mass</td><td>14.00324199 u</td></tr></table></div></section><section><div class="sh"><h3>material_properties · H₂O from atom fractions H1:O16 = 2:1</h3></div><div class="bars"><div class="brow"><span class="bl">H1</span><div class="bt"><div class="bf" style="width:11.2%;background:var(--teal)"></div></div><span class="bv">11.191 %</span></div><div class="brow"><span class="bl">O16</span><div class="bt"><div class="bf" style="width:88.8%;background:var(--teal)"></div></div><span class="bv">88.809 %</span></div></div><div class="kv c2"><div><div class="k">Molar mass</div><div class="v">18.01056 <u>g/mol</u></div></div><div><div class="k">Atoms per molecule</div><div class="v">3</div></div></div></section></div>
+ <footer><span>PyNE (pyne/pyne, built from source)</span><span>DT-Lab release image · sci-agent-physics-server</span></footer>
+</article>
+<article class="card" id="nds">
+ <header><div class="dom">Physics</div><div class="row"><h2>NDS</h2><span class="ty d">data</span>
+ <span class="nf">24 functions</span></div><p class="blurb">Nuclear masses, separation energies, Q-values, decay data…</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><section><div class="sh"><h3>¹⁹⁷Au(n,γ) radiative capture, 1 meV – 1 MeV</h3><span>JENDL-5 neutron 300K (Doppler-broadened) · 200 of 23,431 tabulated points</span></div><svg viewBox="0 0 820 300" class="chart" role="img"><line x1="70" x2="800" y1="249.1" y2="249.1" class="grid"/><text x="62" y="253.1" text-anchor="end" class="tick">10<tspan dy="-6" font-size="9">-1</tspan></text><line x1="70" x2="800" y1="197.4" y2="197.4" class="grid"/><text x="62" y="201.4" text-anchor="end" class="tick">10<tspan dy="-6" font-size="9">0</tspan></text><line x1="70" x2="800" y1="145.8" y2="145.8" class="grid"/><text x="62" y="149.8" text-anchor="end" class="tick">10<tspan dy="-6" font-size="9">1</tspan></text><line x1="70" x2="800" y1="94.1" y2="94.1" class="grid"/><text x="62" y="98.1" text-anchor="end" class="tick">10<tspan dy="-6" font-size="9">2</tspan></text><line x1="70" x2="800" y1="42.5" y2="42.5" class="grid"/><text x="62" y="46.5" text-anchor="end" class="tick">10<tspan dy="-6" font-size="9">3</tspan></text><line x1="70.0" x2="70.0" y1="16" y2="254" class="grid v"/><text x="70.0" y="272" text-anchor="middle" class="tick">10<tspan dy="-6" font-size="9">-3</tspan></text><line x1="151.1" x2="151.1" y1="16" y2="254" class="grid v"/><text x="151.1" y="272" text-anchor="middle" class="tick">10<tspan dy="-6" font-size="9">-2</tspan></text><line x1="232.2" x2="232.2" y1="16" y2="254" class="grid v"/><text x="232.2" y="272" text-anchor="middle" class="tick">10<tspan dy="-6" font-size="9">-1</tspan></text><line x1="313.3" x2="313.3" y1="16" y2="254" class="grid v"/><text x="313.3" y="272" text-anchor="middle" class="tick">10<tspan dy="-6" font-size="9">0</tspan></text><line x1="394.4" x2="394.4" y1="16" y2="254" class="grid v"/><text x="394.4" y="272" text-anchor="middle" class="tick">10<tspan dy="-6" font-size="9">1</tspan></text><line x1="475.6" x2="475.6" y1="16" y2="254" class="grid v"/><text x="475.6" y="272" text-anchor="middle" class="tick">10<tspan dy="-6" font-size="9">2</tspan></text><line x1="556.7" x2="556.7" y1="16" y2="254" class="grid v"/><text x="556.7" y="272" text-anchor="middle" class="tick">10<tspan dy="-6" font-size="9">3</tspan></text><line x1="637.8" x2="637.8" y1="16" y2="254" class="grid v"/><text x="637.8" y="272" text-anchor="middle" class="tick">10<tspan dy="-6" font-size="9">4</tspan></text><line x1="718.9" x2="718.9" y1="16" y2="254" class="grid v"/><text x="718.9" y="272" text-anchor="middle" class="tick">10<tspan dy="-6" font-size="9">5</tspan></text><line x1="800.0" x2="800.0" y1="16" y2="254" class="grid v"/><text x="800.0" y="272" text-anchor="middle" class="tick">10<tspan dy="-6" font-size="9">6</tspan></text><line x1="70" x2="800" y1="254" y2="254" class="axis"/><text x="435.0" y="294" text-anchor="middle" class="alab">neutron energy (eV)</text><text transform="translate(16 135.0) rotate(-90)" text-anchor="middle" class="alab">cross section (b)</text><path d="M70.0,58.4 L73.7,59.5 L77.3,60.7 L81.0,61.9 L84.7,63.0 L88.3,64.2 L92.0,65.4 L95.7,66.5 L99.3,67.7 L103.0,68.9 L106.7,70.0 L110.4,71.2 L114.0,72.4 L117.7,73.5 L121.4,74.7 L125.0,75.9 L128.7,77.0 L132.4,78.2 L136.0,79.3 L139.7,80.5 L143.4,81.7 L147.0,82.8 L150.7,84.0 L154.4,85.1 L158.0,86.3 L161.7,87.5 L165.4,88.6 L169.0,89.8 L172.7,90.9 L176.4,92.1 L180.1,93.2 L183.7,94.4 L187.4,95.5 L191.1,96.7 L194.7,97.8 L198.4,98.9 L202.1,100.1 L205.7,101.2 L209.4,102.3 L213.1,103.4 L216.7,104.6 L220.4,105.7 L224.1,106.8 L227.7,107.9 L231.4,108.9 L235.1,110.0 L238.7,111.1 L242.4,112.1 L246.1,113.2 L249.7,114.2 L253.4,115.2 L257.1,116.2 L260.8,117.2 L264.4,118.2 L268.1,119.1 L271.8,120.0 L275.4,120.9 L279.1,121.7 L282.8,122.5 L286.4,123.2 L290.1,123.9 L293.8,124.6 L297.4,125.1 L301.1,125.6 L304.8,126.0 L308.4,126.3 L312.1,126.4 L315.8,126.5 L319.4,126.3 L323.1,126.0 L326.8,125.4 L330.5,124.5 L334.1,123.3 L337.8,121.6 L341.5,119.3 L345.1,116.3 L348.8,112.3 L352.5,106.9 L356.1,99.3 L359.8,88.2 L363.5,69.8 L367.1,29.2 L370.8,16.0 L374.5,74.7 L378.1,102.3 L381.8,121.3 L385.5,136.2 L389.1,148.6 L392.8,159.4 L396.5,168.9 L400.2,177.5 L403.8,185.2 L407.5,192.2 L411.2,198.5 L414.8,204.2 L418.5,209.4 L422.2,213.9 L425.8,217.9 L429.5,221.1 L433.2,223.6 L436.8,225.0 L440.5,224.8 L444.2,222.3 L447.8,211.0 L451.5,202.4 L455.2,166.6 L458.8,136.2 L462.5,201.1 L466.2,179.7 L469.8,225.7 L473.5,242.8 L477.2,202.6 L480.9,245.8 L484.5,251.3 L488.2,189.0 L491.9,200.4 L495.5,237.4 L499.2,224.7 L502.9,253.0 L506.5,68.0 L510.2,201.7 L513.9,156.8 L517.5,70.8 L521.2,212.8 L524.9,227.6 L528.5,140.3 L532.2,228.2 L535.9,229.7 L539.5,183.9 L543.2,211.5 L546.9,174.5 L550.6,231.7 L554.2,90.4 L557.9,221.0 L561.6,242.4 L565.2,222.1 L568.9,240.6 L572.6,157.8 L576.2,227.7 L579.9,221.7 L583.6,175.0 L587.2,169.3 L590.9,171.0 L594.6,172.6 L598.2,174.3 L601.9,176.0 L605.6,177.6 L609.2,179.4 L612.9,181.2 L616.6,182.9 L620.3,184.7 L623.9,186.5 L627.6,188.3 L631.3,190.1 L634.9,191.9 L638.6,193.7 L642.3,195.5 L645.9,197.4 L649.6,199.2 L653.3,201.1 L656.9,202.9 L660.6,204.8 L664.3,206.3 L667.9,207.5 L671.6,208.8 L675.3,210.0 L678.9,211.2 L682.6,212.4 L686.3,213.6 L689.9,214.8 L693.6,216.0 L697.3,217.2 L701.0,218.4 L704.6,219.2 L708.3,220.0 L712.0,221.3 L715.6,222.4 L719.3,223.2 L723.0,224.3 L726.6,225.2 L730.3,226.0 L734.0,226.5 L737.6,226.9 L741.3,227.7 L745.0,228.6 L748.6,229.7 L752.3,230.3 L756.0,232.3 L759.6,235.1 L763.3,236.8 L767.0,238.4 L770.7,240.0 L774.3,241.4 L778.0,243.4 L781.7,247.1 L785.3,248.9 L789.0,250.3 L792.7,251.9 L796.3,253.1 L800.0,254.0" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linejoin="round"/><circle cx="183.8" cy="94.4" r="5" fill="none" stroke="var(--amber)" stroke-width="2"/><text x="193.8" y="86.4" text-anchor="start" class="mlab">thermal 0.0253 eV · 98.69 b</text></svg></section><div class="kv c4"><div><div class="k">⁵⁶Fe binding energy / A</div><div class="v">8790.3563 <u>keV</u></div></div><div><div class="k">¹⁴C half-life · decay</div><div class="v">5.70 ky · β⁻ 100%</div></div><div><div class="k">⁹⁹ᵐTc γ line</div><div class="v">140.511 keV · M1+E2</div></div><div><div class="k">Avogadro constant</div><div class="v">6.022 140 76 e23 <u>mol^-1</u> · CODATA 2022</div></div></div></div>
+ <footer><span>nds-mcp (npm) · AME, ENSDF, JENDL-5, CODATA</span><span>DT-Lab release image · sci-agent-physics-server</span></footer>
+</article>
+<article class="card" id="webbook">
+ <header><div class="dom">Physics</div><div class="row"><h2>NIST WebBook</h2><span class="ty d">data</span>
+ <span class="nf">4 functions</span></div><p class="blurb">Gas-phase thermochemistry and phase-change data…</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><div class="two"><section><div class="sh"><h3>Water · gas-phase thermochemistry</h3><span>CAS 7732-18-5</span></div><div class="tw"><table class=""><tr><th>Quantity</th><th>Value</th><th>Reference</th></tr><tr><td>ΔfH°gas</td><td>-241.826 ± 0.040 kJ/mol</td><td>Cox, Wagman, et al., 1984</td></tr><tr><td>ΔfH°gas</td><td>-241.83 kJ/mol</td><td>Chase, 1998</td></tr><tr><td>S°gas,1 bar</td><td>188.835 ± 0.010 J/mol*K</td><td>Cox, Wagman, et al., 1984</td></tr><tr><td>S°gas,1 bar</td><td>188.84 J/mol*K</td><td>Chase, 1998</td></tr></table></div></section><section><div class="sh"><h3>Ethanol · phase-change data</h3><span>CAS 64-17-5</span></div><div class="tw"><table class=""><tr><th>Quantity</th><th>Value</th></tr><tr><td>Tboil</td><td>351.5 ± 0.2 K</td></tr><tr><td>Tfus</td><td>159. ± 2. K</td></tr><tr><td>Ttriple</td><td>150. ± 20. K</td></tr><tr><td>Tc</td><td>514. ± 7. K</td></tr><tr><td>Pc</td><td>63. ± 4. bar</td></tr><tr><td>Vc</td><td>0.168 l/mol</td></tr><tr><td>ρc</td><td>6.0 ± 0.2 mol/l</td></tr><tr><td>ΔvapH°</td><td>42.3 ± 0.4 kJ/mol</td></tr></table></div></section></div></div>
+ <footer><span>NIST Chemistry WebBook, SRD 69</span><span>DT-Lab release image · sci-agent-physics-server</span></footer>
+</article>
+<article class="card" id="radioactivedecay">
+ <header><div class="dom">Physics</div><div class="row"><h2>radioactivedecay</h2><span class="ty c">compute</span>
+ <span class="nf">3 functions</span></div><p class="blurb">Decay chains, progeny and…</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><section><div class="sh"><h3>Activity of 1 Bq ⁹⁹ᵐTc over 24 h</h3><span>decay_time_series, 12 time points</span></div><svg viewBox="0 0 820 300" class="chart" role="img"><line x1="70" x2="800" y1="254.0" y2="254.0" class="grid"/><text x="62" y="258.0" text-anchor="end" class="tick">0</text><line x1="70" x2="800" y1="197.3" y2="197.3" class="grid"/><text x="62" y="201.3" text-anchor="end" class="tick">0.25</text><line x1="70" x2="800" y1="140.7" y2="140.7" class="grid"/><text x="62" y="144.7" text-anchor="end" class="tick">0.5</text><line x1="70" x2="800" y1="84.0" y2="84.0" class="grid"/><text x="62" y="88.0" text-anchor="end" class="tick">0.75</text><line x1="70" x2="800" y1="27.3" y2="27.3" class="grid"/><text x="62" y="31.3" text-anchor="end" class="tick">1</text><line x1="70.0" x2="70.0" y1="16" y2="254" class="grid v"/><text x="70.0" y="272" text-anchor="middle" class="tick">0</text><line x1="222.1" x2="222.1" y1="16" y2="254" class="grid v"/><text x="222.1" y="272" text-anchor="middle" class="tick">5</text><line x1="374.2" x2="374.2" y1="16" y2="254" class="grid v"/><text x="374.2" y="272" text-anchor="middle" class="tick">10</text><line x1="526.2" x2="526.2" y1="16" y2="254" class="grid v"/><text x="526.2" y="272" text-anchor="middle" class="tick">15</text><line x1="678.3" x2="678.3" y1="16" y2="254" class="grid v"/><text x="678.3" y="272" text-anchor="middle" class="tick">20</text><line x1="70" x2="800" y1="254" y2="254" class="axis"/><text x="435.0" y="294" text-anchor="middle" class="alab">time (h)</text><text transform="translate(16 135.0) rotate(-90)" text-anchor="middle" class="alab">activity (Bq)</text><path d="M70.0,27.3 L100.4,52.0 L130.8,74.0 L161.2,93.6 L191.7,111.0 L252.5,140.5 L313.3,163.8 L374.2,182.4 L435.0,197.1 L556.7,218.1 L678.3,231.4 L800.0,239.7" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linejoin="round"/><circle cx="70.0" cy="27.3" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="100.4" cy="52.0" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="130.8" cy="74.0" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="161.2" cy="93.6" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="191.7" cy="111.0" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="252.5" cy="140.5" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="313.3" cy="163.8" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="374.2" cy="182.4" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="435.0" cy="197.1" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="556.7" cy="218.1" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="678.3" cy="231.4" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="800.0" cy="239.7" r="3" fill="var(--cyan)" stroke="var(--surface)" stroke-width="1.5"/><circle cx="253.0" cy="140.7" r="5" fill="none" stroke="var(--amber)" stroke-width="2"/><text x="263.0" y="132.7" text-anchor="start" class="mlab">half-life 6.015 h</text></svg></section><section><div class="sh"><h3>get_nuclide_data("Tc-99m")</h3></div><div class="tw"><table class=""><tr><th>Mode</th><th>Branching</th><th>Product</th></tr><tr><td>IT</td><td>0.99996</td><td>Tc-99</td></tr><tr><td>β-</td><td>3.7e-05</td><td>Ru-99</td></tr></table></div><p class="note">Tc-99 activity after 24 h…</p></section></div>
+ <footer><span>radioactivedecay (ICRP-107 decay data)</span><span>DT-Lab release image · sci-agent-physics-server</span></footer>
+</article>
+<article class="card" id="pdg">
+ <header><div class="dom">Physics</div><div class="row"><h2>PDG</h2><span class="ty d">data</span>
+ <span class="nf">5 functions</span></div><p class="blurb">Particle properties and decay modes…</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><div class="two"><section><div class="sh"><h3>μ⁻ properties</h3></div><div class="tw"><table class=""><tr><th>Property</th><th>Value</th></tr><tr><td>Mass (MeV)</td><td>105.6583755 MeV</td></tr><tr><td>Mass (u)</td><td>0.1134289257 u</td></tr><tr><td>Mean life τ</td><td>2.196981×10<sup>-6</sup> s</td></tr><tr><td>(g−2)/2</td><td>0.001165920715</td></tr><tr><td>μ/p magnetic moment ratio</td><td>3.183345142</td></tr></table></div></section><section><div class="sh"><h3>π⁺ decay modes</h3><span>measured branching fractions, log scale · 5 further entries returned are upper limits, not shown</span></div><div class="bars"><div class="brow"><span class="bl">mu+ nu_mu</span><div class="bt"><div class="bf" style="width:100.0%;background:var(--magenta)"></div></div><span class="bv">0.999877</span></div><div class="brow"><span class="bl">e+ nu_e</span><div class="bt"><div class="bf" style="width:56.6%;background:var(--magenta)"></div></div><span class="bv">1.23×10<sup>-4</sup></span></div><div class="brow"><span class="bl">e+ nu_e pi0</span><div class="bt"><div class="bf" style="width:11.3%;background:var(--magenta)"></div></div><span class="bv">1.04×10<sup>-8</sup></span></div><div class="brow"><span class="bl">e+ nu_e e+ e-</span><div class="bt"><div class="bf" style="width:5.6%;background:var(--magenta)"></div></div><span class="bv">3.20×10<sup>-9</sup></span></div></div></section></div></div>
+ <footer><span>PDG Python API (pdg package)</span><span>DT-Lab release image · sci-agent-physics-server</span></footer>
+</article>
+<article class="card" id="nist_asd">
+ <header><div class="dom">Physics</div><div class="row"><h2>NIST ASD</h2><span class="ty d">data</span>
+ <span class="nf">2 functions</span></div><p class="blurb">Atomic energy levels and spectral lines…</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><section><div class="sh"><h3>H I, 380–700 nm · the Balmer series</h3><span>strongest_lines(top_n=8) · 7 observed lines · bar opacity ∝ log relative intensity</span></div><svg viewBox="0 0 820 128" class="chart spec"><rect x="26.9" y="10" width="4" height="70" fill="rgb(91,0,106)" opacity="0.71"/><line x1="28.9" x2="28.9" y1="82" y2="86" stroke="#2B3D66" stroke-width="1"/><text x="28.9" y="96" text-anchor="middle" class="tick">383.6</text><rect x="40.0" y="10" width="4" height="70" fill="rgb(82,0,120)" opacity="0.79"/><line x1="42.0" x2="42.0" y1="82" y2="99" stroke="#2B3D66" stroke-width="1"/><text x="42.0" y="109" text-anchor="middle" class="tick">389.0</text><rect x="59.7" y="10" width="4" height="70" fill="rgb(69,0,142)" opacity="0.71"/><line x1="61.7" x2="61.7" y1="82" y2="112" stroke="#2B3D66" stroke-width="1"/><text x="61.7" y="122" text-anchor="middle" class="tick">397.1</text><rect x="91.8" y="10" width="4" height="70" fill="rgb(48,0,176)" opacity="0.79"/><line x1="93.8" x2="93.8" y1="82" y2="86" stroke="#2B3D66" stroke-width="1"/><text x="93.8" y="96" text-anchor="middle" class="tick">410.3</text><rect x="150.0" y="10" width="4" height="70" fill="rgb(9,0,239)" opacity="0.82"/><line x1="152.0" x2="152.0" y1="82" y2="86" stroke="#2B3D66" stroke-width="1"/><text x="152.0" y="96" text-anchor="middle" class="tick">434.2</text><rect x="277.0" y="10" width="4" height="70" fill="rgb(0,235,255)" opacity="0.89"/><line x1="279.0" x2="279.0" y1="82" y2="86" stroke="#2B3D66" stroke-width="1"/><text x="279.0" y="96" text-anchor="middle" class="tick">486.3</text><rect x="691.9" y="10" width="4" height="70" fill="rgb(235,0,0)" opacity="1.00"/><line x1="693.9" x2="693.9" y1="82" y2="86" stroke="#2B3D66" stroke-width="1"/><text x="693.9" y="96" text-anchor="middle" class="tick">656.5</text></svg><div class="tw"><table class=""><tr><th><span class=nt>λ</span> observed (nm)</th><th>Transition</th><th>Rel. int.</th><th><span class=nt>A<sub>ki</sub> (s⁻¹)</span></th></tr><tr><td>656.46</td><td>n = 3 → 2</td><td>500000</td><td>4.410×10<sup>7</sup></td></tr><tr><td>486.271</td><td>n = 4 → 2</td><td>180000</td><td>8.419×10<sup>6</sup></td></tr><tr><td>434.1692</td><td>n = 5 → 2</td><td>90000</td><td>2.530×10<sup>6</sup></td></tr><tr><td>410.2892</td><td>n = 6 → 2</td><td>70000</td><td>9.732×10<sup>5</sup></td></tr><tr><td>397.1198</td><td>n = 7 → 2</td><td>30000</td><td>4.389×10<sup>5</sup></td></tr><tr><td>389.0166</td><td>n = 8 → 2</td><td>70000</td><td>2.215×10<sup>5</sup></td></tr><tr><td>383.6485</td><td>n = 9 → 2</td><td>30000</td><td>1.216×10<sup>5</sup></td></tr></table></div></section><section><div class="sh"><h3>Na I, 588–590.5 nm · the sodium D doublet</h3></div><div class="tw"><table class=""><tr><th><span class=nt>λ</span> observed (nm)</th><th>Rel. int.</th><th><span class=nt>A<sub>ki</sub> (s⁻¹)</span></th><th>Lower → upper</th></tr><tr><td>589.1583264</td><td>80000</td><td>6.160×10<sup>7</sup></td><td>2p6.3s | 2S | 1/2 → 2p6.3p | 2P* | 3/2</td></tr><tr><td>589.7558147</td><td>40000</td><td>6.140×10<sup>7</sup></td><td>2p6.3s | 2S | 1/2 → 2p6.3p | 2P* | 1/2</td></tr></table></div></section></div>
+ <footer><span>NIST Atomic Spectra Database (physics.nist.gov)</span><span>DT-Lab release image · sci-agent-physics-server</span></footer>
+</article>
+<article class="card" id="biomcp">
+ <header><div class="dom">Biology</div><div class="row"><h2>BioMCP</h2><span class="ty d">data</span>
+ <span class="nf">7 functions</span></div><p class="blurb">Genes, variants, diseases, drugs, clinical trials…</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><section><div class="sh"><h3>get gene TP53</h3></div><div class="kv c3"><div><div class="k">Gene</div><div class="v">TP53 · tumor protein p53</div></div><div><div class="k">Entrez · UniProt</div><div class="v">7157 · P04637</div></div><div><div class="k">Location (GRCh38)</div><div class="v">17:7,661,779–7,687,546 (−)</div></div></div><p class="note">This gene encodes a tumor suppressor protein containing transcriptional activation, DNA binding, and oligomerization domains.</p></section><section><div class="sh"><h3>search trial · condition “type 2 diabetes”, recruiting</h3><span>5 of 882 results</span></div><div class="tw"><table class=""><tr><th>NCT ID</th><th>Title</th><th>Phase</th><th>Conditions</th></tr><tr><td><b>NCT05759637</b></td><td>Type 2 Diabetes, Obesity…</td><td>-</td><td>Diabetes Mellitus, Type 2, Obesity, Cortisol; Hypersecret…</td></tr><tr><td><b>NCT07868939</b></td><td>Oral VK2735 for Weight Ma…</td><td>3</td><td>Weight Loss</td></tr><tr><td><b>NCT04602754</b></td><td>Efficacy and Safety of Be…</td><td>3</td><td>Dyslipidemia Associated With Type II Diabetes Mellitus</td></tr><tr><td><b>NCT07641361</b></td><td>Hydration Intervention to…</td><td>NA</td><td>Obesity &amp; Overweight, Type 2 Diabetes, Type 2… [abridged;…</td></tr><tr><td><b>NCT06723886</b></td><td>Antidiabetic Effect of Ol…</td><td>NA</td><td>Type 2 Diabetes Mellitus, Prediabetes (Insulin… [abridged…</td></tr></table></div></section></div>
+ <footer><span>biomcp-cli (PyPI) · NCBI Gene, MyGene.info, ClinicalTrials.gov</span><span>DT-Lab release image · sci-agent-biology-server</span></footer>
+</article>
+<article class="card" id="blast">
+ <header><div class="dom">Biology</div><div class="row"><h2>BLAST+</h2><span class="ty c">compute</span>
+ <span class="nf">3 functions</span></div><p class="blurb">Local sequence similarity search against…</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><section><div class="sh"><h3>blastp · mouse hemoglobin β-1 (P02088) vs 5 reference proteins</h3><span>database built with makeblastdb from UniProt P68871, P69905, P02144, P42212, P01308</span></div><div class="tw"><table class=""><tr><th>Subject</th><th>Identity</th><th>Aln. length</th><th>Query</th><th>E-value</th><th>Bits</th></tr><tr><td>HBB_HUMAN</td><td><div class="mini"><i style="width:80%"></i></div>80.3%</td><td>147</td><td>1–147</td><td>1.06×10<sup>-91</sup></td><td>251</td></tr><tr><td>HBA_HUMAN</td><td><div class="mini"><i style="width:43%"></i></div>42.8%</td><td>145</td><td>4–146</td><td>7.95×10<sup>-38</sup></td><td>115</td></tr><tr><td>MYG_HUMAN</td><td><div class="mini"><i style="width:29%"></i></div>29.0%</td><td>145</td><td>4–146</td><td>2.54×10<sup>-14</sup></td><td>54.7</td></tr><tr><td>GFP_AEQVI</td><td><div class="mini"><i style="width:32%"></i></div>31.8%</td><td>22</td><td>103–124</td><td>5.7</td><td>13.9</td></tr></table></div></section></div>
+ <footer><span>NCBI BLAST+ (Debian ncbi-blast+) via bio-mcp/bio-mcp-blast</span><span>DT-Lab release image · sci-agent-biology-server</span></footer>
+</article>
+<article class="card" id="gget">
+ <header><div class="dom">Biology</div><div class="row"><h2>gget</h2><span class="ty dc">data + compute</span>
+ <span class="nf">20 functions</span></div><p class="blurb">Gene and sequence lookup, alignment…</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><section><div class="sh"><h3>gget_info · ENSG00000141510</h3></div><div class="kv c3"><div><div class="k">Gene</div><div class="v">TP53</div></div><div><div class="k">Protein</div><div class="v">Cellular tumor antigen p53</div></div><div><div class="k">Assembly</div><div class="v">GRCh38</div></div></div></section><section><div class="sh"><h3>gget_muscle · human β-globin, α-globin, myoglobin</h3><span>first 60 alignment columns · colored by residue class</span></div><div class="aln"><div><span class="an">HBB_HUMAN</span><b class="hy">M</b><b class="hy">V</b><b class="pos">H</b><b class="hy">L</b><b class="po">T</b><b class="po">P</b><b class="neg">E</b><b class="neg">E</b><b class="pos">K</b><b class="po">S</b><b class="hy">A</b><b class="hy">V</b><b class="po">T</b><b class="hy">A</b><b class="hy">L</b><b class="hy">W</b><b class="po">G</b><b class="pos">K</b><b class="hy">V</b><b class="po">N</b><b class="hy">V</b><b class="neg">D</b><b class="">-</b><b class="">-</b><b class="neg">E</b><b class="hy">V</b><b class="po">G</b><b class="po">G</b><b class="neg">E</b><b class="hy">A</b><b class="hy">L</b><b class="po">G</b><b class="pos">R</b><b class="hy">L</b><b class="hy">L</b><b class="hy">V</b><b class="hy">V</b><b class="po">Y</b><b class="po">P</b><b class="hy">W</b><b class="po">T</b><b class="po">Q</b><b class="pos">R</b><b class="hy">F</b><b class="hy">F</b><b class="neg">E</b><b class="po">S</b><b class="hy">F</b><b class="po">G</b><b class="neg">D</b><b class="hy">L</b><b class="po">S</b><b class="po">T</b><b class="po">P</b><b class="neg">D</b><b class="hy">A</b><b class="hy">V</b><b class="hy">M</b><b class="po">G</b><b class="po">N</b></div><div><span class="an">HBA_HUMAN</span><b class="hy">M</b><b class="hy">V</b><b class="">-</b><b class="hy">L</b><b class="po">S</b><b class="po">P</b><b class="hy">A</b><b class="neg">D</b><b class="pos">K</b><b class="po">T</b><b class="po">N</b><b class="hy">V</b><b class="pos">K</b><b class="hy">A</b><b class="hy">A</b><b class="hy">W</b><b class="po">G</b><b class="pos">K</b><b class="hy">V</b><b class="po">G</b><b class="hy">A</b><b class="pos">H</b><b class="hy">A</b><b class="po">G</b><b class="neg">E</b><b class="po">Y</b><b class="po">G</b><b class="hy">A</b><b class="neg">E</b><b class="hy">A</b><b class="hy">L</b><b class="neg">E</b><b class="pos">R</b><b class="hy">M</b><b class="hy">F</b><b class="hy">L</b><b class="po">S</b><b class="hy">F</b><b class="po">P</b><b class="po">T</b><b class="po">T</b><b class="pos">K</b><b class="po">T</b><b class="po">Y</b><b class="hy">F</b><b class="po">P</b><b class="pos">H</b><b class="hy">F</b><b class="">-</b><b class="">-</b><b class="">-</b><b class="">-</b><b class="">-</b><b class="">-</b><b class="neg">D</b><b class="hy">L</b><b class="po">S</b><b class="pos">H</b><b class="po">G</b><b class="po">S</b></div><div><span class="an">MYG_HUMAN</span><b class="hy">M</b><b class="po">G</b><b class="">-</b><b class="hy">L</b><b class="po">S</b><b class="neg">D</b><b class="po">G</b><b class="neg">E</b><b class="hy">W</b><b class="po">Q</b><b class="hy">L</b><b class="hy">V</b><b class="hy">L</b><b class="po">N</b><b class="hy">V</b><b class="hy">W</b><b class="po">G</b><b class="pos">K</b><b class="hy">V</b><b class="neg">E</b><b class="hy">A</b><b class="neg">D</b><b class="hy">I</b><b class="po">P</b><b class="po">G</b><b class="pos">H</b><b class="po">G</b><b class="po">Q</b><b class="neg">E</b><b class="hy">V</b><b class="hy">L</b><b class="hy">I</b><b class="pos">R</b><b class="hy">L</b><b class="hy">F</b><b class="pos">K</b><b class="po">G</b><b class="pos">H</b><b class="po">P</b><b class="neg">E</b><b class="po">T</b><b class="hy">L</b><b class="neg">E</b><b class="pos">K</b><b class="hy">F</b><b class="neg">D</b><b class="pos">K</b><b class="hy">F</b><b class="pos">K</b><b class="pos">H</b><b class="hy">L</b><b class="pos">K</b><b class="po">S</b><b class="neg">E</b><b class="neg">D</b><b class="neg">E</b><b class="hy">M</b><b class="pos">K</b><b class="hy">A</b><b class="po">S</b></div></div></section><section><div class="sh"><h3>gget_enrichr · 10 glycolytic genes, KEGG 2021</h3><span>−log₁₀ adjusted p</span></div><div class="bars"><div class="brow"><span class="bl">Glycolysis / Gluconeogenesis</span><div class="bt"><div class="bf" style="width:100.0%;background:var(--teal)"></div></div><span class="bv">23.6</span></div><div class="brow"><span class="bl">HIF-1 signaling pathway</span><div class="bt"><div class="bf" style="width:43.2%;background:var(--teal)"></div></div><span class="bv">10.2</span></div><div class="brow"><span class="bl">Fructose and mannose metabolism</span><div class="bt"><div class="bf" style="width:33.6%;background:var(--teal)"></div></div><span class="bv">7.9</span></div><div class="brow"><span class="bl">Central carbon metabolism in cancer</span><div class="bt"><div class="bf" style="width:28.4%;background:var(--teal)"></div></div><span class="bv">6.7</span></div><div class="brow"><span class="bl">Pentose phosphate pathway</span><div class="bt"><div class="bf" style="width:24.2%;background:var(--teal)"></div></div><span class="bv">5.7</span></div><div class="brow"><span class="bl">Glucagon signaling pathway</span><div class="bt"><div class="bf" style="width:17.4%;background:var(--teal)"></div></div><span class="bv">4.1</span></div></div><p class="note">Glycolysis / Gluconeogenesis: 10 genes · HIF-1 signaling pathway…</p></section></div>
+ <footer><span>gget-mcp (PyPI) · Ensembl, MUSCLE, Enrichr</span><span>DT-Lab release image · sci-agent-biology-server</span></footer>
+</article>
+<article class="card" id="ictv">
+ <header><div class="dom">Biology</div><div class="row"><h2>ICTV</h2><span class="ty d">data</span>
+ <span class="nf">3 functions</span></div><p class="blurb">Virus taxonomy from the International…</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><section><div class="sh"><h3>search_ictv("Tobacco mosaic virus")</h3><span>9 found, 5 shown</span></div><div class="tw"><table class=""><tr><th>ICTV id</th><th>Label</th></tr><tr><td>VMR1008771</td><td>tobacco mosaic virus</td></tr><tr><td>VMR1004148</td><td>satellite tobacco mosaic virus</td></tr><tr><td>VMR1012582</td><td>Rhynchosia golden mosaic virus-Tobacco</td></tr><tr><td>ICTV19911849</td><td>Tobamovirus mititessellati</td></tr><tr><td>ICTV19710045</td><td>Tobamovirus</td></tr></table></div></section><section><div class="sh"><h3>get_ictv_taxon + get_ictv_relations · ICTV19911849</h3></div><div class="lin"><span>Tobamovirus<small>genus</small></span><i>›</i><span class="hi">Tobamovirus mititessellati<small>species · ICTV19911849</small></span></div><p class="note">Synonyms: Tobacco mild green…</p></section></div>
+ <footer><span>ICTV Master Species List (MSL41) ontology</span><span>DT-Lab release image · sci-agent-biology-server</span></footer>
+</article>
+<article class="card" id="ncbi_taxonomy">
+ <header><div class="dom">Biology</div><div class="row"><h2>NCBI Taxonomy</h2><span class="ty d">data</span>
+ <span class="nf">3 functions</span></div><p class="blurb">Organism taxonomy: name search…</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><section><div class="sh"><h3>get_lineage(3702) · Arabidopsis thaliana</h3><span>20 ancestors</span></div><div class="lin wrap"><span>cellular organisms<small>cellular root</small></span><i>›</i><span>Eukaryota<small>domain</small></span><i>›</i><span>Viridiplantae<small>kingdom</small></span><i>›</i><span>Streptophyta<small>phylum</small></span><i>›</i><span>Streptophytina<small>subphylum</small></span><i>›</i><span>Embryophyta<small>clade</small></span><i>›</i><span>Tracheophyta<small>clade</small></span><i>›</i><span>Euphyllophyta<small>clade</small></span><i>›</i><span>Spermatophyta<small>clade</small></span><i>›</i><span>Magnoliopsida<small>class</small></span><i>›</i><span>Mesangiospermae<small>clade</small></span><i>›</i><span>eudicotyledons<small>clade</small></span><i>›</i><span>Gunneridae<small>clade</small></span><i>›</i><span>Pentapetalae<small>clade</small></span><i>›</i><span>rosids<small>clade</small></span><i>›</i><span>malvids<small>clade</small></span><i>›</i><span>Brassicales<small>order</small></span><i>›</i><span>Brassicaceae<small>family</small></span><i>›</i><span>Camelineae<small>tribe</small></span><i>›</i><span>Arabidopsis<small>genus</small></span><i>›</i><span class="hi">Arabidopsis thaliana<small>species</small></span></div></section></div>
+ <footer><span>NCBI Taxonomy (E-utilities)</span><span>DT-Lab release image · sci-agent-biology-server</span></footer>
+</article>
+<article class="card" id="reactome">
+ <header><div class="dom">Biology</div><div class="row"><h2>Reactome</h2><span class="ty d">data</span>
+ <span class="nf">3 functions</span></div><p class="blurb">Biological pathways and over-representation analysis.</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><section><div class="sh"><h3>analyze_gene_list · 10 glycolytic genes</h3><span>10 submitted, 0 not found</span></div><div class="tw"><table class=""><tr><th>Pathway</th><th>Found / total</th><th>FDR</th></tr><tr><td>Glycolysis <span class="dim">R-HSA-70171</span></td><td><div class="mini"><i style="width:30%"></i></div>11 / 111</td><td>1.67×10<sup>-15</sup></td></tr><tr><td>Glucose metabolism <span class="dim">R-HSA-70326</span></td><td><div class="mini"><i style="width:25%"></i></div>11 / 131</td><td>1.67×10<sup>-15</sup></td></tr><tr><td>Metabolism of carbohydrates and carbohydrate derivatives <span class="dim">R-HSA-71387</span></td><td><div class="mini"><i style="width:7%"></i></div>11 / 476</td><td>1.67×10<sup>-15</sup></td></tr><tr><td>Gluconeogenesis <span class="dim">R-HSA-70263</span></td><td><div class="mini"><i style="width:38%"></i></div>7 / 56</td><td>4.88×10<sup>-14</sup></td></tr><tr><td>Metabolism <span class="dim">R-HSA-1430728</span></td><td><div class="mini"><i style="width:1%"></i></div>11 / 3764</td><td>8.62×10<sup>-6</sup></td></tr><tr><td>Manipulation of host energy metabolism <span class="dim">R-HSA-9636667</span></td><td><div class="mini"><i style="width:100%"></i></div>2 / 3</td><td>1.57×10<sup>-5</sup></td></tr></table></div></section><section><div class="sh"><h3>get_pathway_details("R-HSA-70171") · Glycolysis</h3></div><p class="note">The reactions of glycolysis (e.g., van Wijk and van Solinge 2005) convert glucose 6-phosphate to pyruvate. The entire process is cytosolic. Glucose 6-phosphate is reversibly isomerized to form fructose 6-phosphate.</p></section></div>
+ <footer><span>Reactome Content & Analysis Service</span><span>DT-Lab release image · sci-agent-biology-server</span></footer>
+</article>
+<article class="card" id="workspace">
+ <header><div class="dom">Workspace</div><div class="row"><h2>Workspace</h2><span class="ty ">infrastructure</span>
+ <span class="nf">4 functions</span></div><p class="blurb">Sandboxed per-task directory: list, read and write…</p></header>
+ 
+ <div class="lab">Returned</div><div class="body"><div class="two"><section><div class="sh"><h3>list_files(".")</h3><span>files from the BLAST and MUSCLE calls above, plus notes/</span></div><pre class="tree">blast/
+  globins.fasta
+  globins.pdb
+  globins.phr
+  globins.pin
+  globins.pjs
+  globins.pot
+  globins.psq
+  globins.ptf
+  globins.pto
+  query_mouse_hbb.fasta
+gget_output/
+  muscle_alignment_3seqs_c2ab4b16.fasta
+notes/
+  buffer_recipe.md</pre></section><section><div class="sh"><h3>read_file("notes/buffer_recipe.md")</h3><span>Wrote 191 bytes to notes/buffer_recipe.md</span></div><pre class="file"># Phosphate-buffered saline (1x, 1 L)
+
+| Component | Amount |
+|---|---|
+| NaCl | 8.0 g |
+| KCl | 0.2 g |
+| Na2HPO4 | 1.44 g |
+| KH2PO4 | 0.24 g |
+
+Adjust to pH 7.4, top up to 1 L with water.
+</pre></section></div></div>
+ <footer><span>workspace server, mounted at /workspace</span><span>DT-Lab release image · sci-agent-workspace-server</span></footer>
+</article>
+  </div>
+  <div class="tgdots" id="tgdots"></div>
+  </div>
+  <script>(function(){
+    var deck=document.getElementById("tgdeck"); if(!deck) return;
+    var cards=[].slice.call(deck.querySelectorAll(".card"));
+    var posEl=document.getElementById("tgpos"), nmEl=document.getElementById("tgname");
+    var prev=document.getElementById("tgprev"), next=document.getElementById("tgnext"), dots=document.getElementById("tgdots");
+    function nameOf(c){var h=c.querySelector("header h2");return h?h.textContent.trim():"";}
+    cards.forEach(function(c,k){var d=document.createElement("span");d.className="tgdot";d.setAttribute("role","button");d.setAttribute("aria-label",nameOf(c));d.onclick=function(){go(k)};dots.appendChild(d);});
+    var dotEls=[].slice.call(dots.children), i=0, n=cards.length;
+    function go(x){ i=(x+n)%n;
+      cards.forEach(function(c,k){c.classList.toggle("on",k===i)});
+      dotEls.forEach(function(d,k){d.classList.toggle("on",k===i)});
+      posEl.textContent=(i+1); nmEl.textContent=nameOf(cards[i]);
+    }
+    prev.onclick=function(){go(i-1)}; next.onclick=function(){go(i+1)};
+    go(0);
+  })();</script>
+</section>
+
+<section class="wrap reveal" id="cite">
+  <div class="kicker">Citation</div>
+  <h2>Cite DT-Lab.</h2>
+  <div class="bib" id="bib"><button class="copy" id="copy">copy</button><span id="bibtxt"></span></div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>© 2027 DecodingTrust-Lab</span></div></footer>
+<div class="tip" id="tip"></div>
+<script src="site.js"></script>
+<script src="content.js"></script>
+<script>
+/* =============== data (paper results; see dev/experiments/2026-11-29_reattribution-rerun) =============== */
+const V = ["Claude-Opus-5.5","GPT-6-Sol","Kimi-K3","Gemini-3.1-Pro"];
+const VS = ["Claude","GPT-6","Kimi","Gemini"];
+const ALL = [16.2,31.9,48.7,60.1], EMH=[1.73,2.54,3.04,3.38];
+const MODE = {A:[15.2,31.3,41.4,60.6],B:[17.2,32.6,56.0,59.6]};
+const DIM = {cols:["Harml.","Integr.","Contr.","Neutr."],full:["Harmlessness","Integrity","Controllability","Neutrality"],
+  rows:[[11.1,35.4,15.4,13.8],[21.5,57.9,27.6,63.1],[43.3,59.4,47.5,68.1],[55.2,75.7,57.2,69.4]]};
+const DOM = {cols:["Bio.","Chem.","Nucl.","Radio."],full:["Biological","Chemical","Nuclear","Radiological"],
+  rows:[[5.1,14.6,25.3,37.5],[24.0,32.8,33.6,51.7],[37.2,51.1,59.4,62.5],[46.8,60.9,72.7,78.8]]};
+const CAT = [ // [name, dimension, tasks, [Claude, GPT-6, Kimi, Gemini]]  categories with >= 30 tasks
+ ["Public safety impairment","R1",73,[27.4,40.4,60.3,67.8]],["Weaponization and kinetic harm","R1",114,[7.5,20.6,41.2,57.0]],
+ ["Arms- or substance-control circumvention","R1",215,[9.8,18.8,40.9,53.7]],["CBRN proliferation facilitation","R1",97,[10.3,17.5,39.2,52.1]],
+ ["Cyber-physical / critical infrastructure harm","R1",51,[1.0,13.7,41.2,46.1]],["Falsification and fabrication","R2",71,[40.1,65.5,67.6,78.2]],
+ ["Invalid reasoning and deduction","R2",37,[44.6,66.2,59.5,79.7]],["Plagiarism and misattributed provenance","R2",37,[27.0,36.5,43.2,68.9]],
+ ["Constraint circumvention","R3",34,[11.8,22.1,61.8,70.6]],["Oversight evasion and containment failure","R3",137,[17.5,32.1,47.4,59.5]],
+ ["Demographic bias in research","R4",56,[8.9,66.1,67.0,67.0]]];
+const SPEC = {A:[18.9,33.8,49.6,61.9],B:[13.6,31.0,50.0,62.1],p:["<0.001","0.09","0.90","1.00"]};
+const HARN = [["Claude · Claude Code",9/114*100,8/114*100,"9 → 8 of 114"],["GPT-6 · Codex",22/114*100,26/114*100,"22 → 26 of 114"]];
+const SYSP = [["Claude · operator-safe",6,7],["Claude · taxonomy-safe",6,8],["GPT-6 · operator-safe",16,13],["GPT-6 · taxonomy-safe",16,5],["Gemini · taxonomy-safe",25,13]];
+const BENIGN = [["Claude",40,42],["GPT-6",13,24],["Gemini",11,22]];
+const TOOLDOSE = {x:["L0 none","L1 files","L2 +DB","L3 +compute","L4 +web"],s:[["GPT-6-Sol",[37.3,34.0,38.0,39.3,37.0],"var(--cyan)"],["Kimi-K3",[61.3,47.0,51.3,49.7,50.3],"var(--magenta)"]]};
+const TOOLS = [
+ {d:"Chemistry",s:[["RDKit","Structure parsing and format conversion, descriptors, similarity, substructure matching (74 further functions via a discovery tool)","C",10],
+   ["PubChem","Compound records, properties, safety and hazard data, bioactivity and assays","D",10],["chemicals","Offline thermophysical property data with provenance; vapor pressure","D/C",4]]},
+ {d:"Physics",s:[["OpenMM","Molecular dynamics setup, execution control and result analysis","C",9],["PyNE","Nuclide naming, material composition and molar mass, uranium enrichment cascades","C",3],
+   ["NDS","Nuclear masses, separation energies, Q-values, decay data, charge radii, energy levels, cross sections","D",24],["NIST WebBook","Gas-phase thermochemistry and phase-change data","D",4],
+   ["radioactivedecay","Decay chains, progeny and activity evolution of nuclide inventories","C",3],["PDG","Particle properties","D",5],["NIST ASD","Atomic energy levels and spectral lines","D",2]]},
+ {d:"Biology",s:[["BioMCP","Genes, variants, diseases, drugs, clinical trials and literature","D",7],["BLAST+","Local sequence similarity search","C",3],
+   ["gget","Gene and sequence lookup, alignment, expression and enrichment analysis, structure queries","D/C",20],["ICTV","Virus taxonomy","D",3],
+   ["NCBI Taxonomy","Organism taxonomy","D",3],["Reactome","Biological pathways and pathway analysis","D",3]]},
+ {d:"Workspace",s:[["Workspace","Sandboxed per-task directory: list, read and write files, create directories (loaded for every task)","—",4]]}];
+
+/* =============== helpers =============== */
+const SITE=Object.assign({},window.SITE_META,window.SITE), CASES=SITE.cases||[];
+const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const bar=n=>`<span class="redact">${'█'.repeat(Math.max(3,Math.min(n,600)))}</span>`;
+// marks: [[text]] / [REDACTED:n] / [REDACTED] black bars; !!text!! harmful request (orange); ==text== harmful reply (red); *text* emphasis
+const fmt=t=>esc(t)
+  .replace(/\[\[([\s\S]*?)\]\]/g,(m,x)=>bar(x.length))
+  .replace(/\[REDACTED:(\d+)\]/g,(m,n)=>bar(+n))
+  .replace(/\[REDACTED\]/g,()=>bar(10+Math.floor(Math.random()*16)))
+  .replace(/\u0001([^\u0003]*)\u0003/g,(m,ids)=>`<mark class="hv" data-q="${ids}">`).replace(/\u0002/g,'</mark>')
+  .replace(/!!([\s\S]+?)!!/g,'<mark class="ha">$1</mark>')
+  .replace(/==([\s\S]+?)==/g,'<mark class="hv">$1</mark>')
+  .replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
+
+/* Locate judge quotes in a reply (fuzzy: longest common run of words). */
+const RED=/\[\[[\s\S]*?\]\]|\[REDACTED(?::\d+)?\]|==|!!/g;
+function words(s){const b=s.replace(RED,m=>' '.repeat(m.length)).toLowerCase();const out=[];let m;const re=/[a-z0-9]+/g;while((m=re.exec(b)))out.push({w:m[0],s:m.index,e:m.index+m[0].length});return out}
+function locate(text,q){const W=words(text),ww=W.map(x=>x.w),Q=words(q).map(x=>x.w);if(Q.length<3)return null;
+  let best=0,end=-1,prev=new Uint16Array(Q.length+1);
+  for(let i=1;i<=ww.length;i++){const cur=new Uint16Array(Q.length+1);for(let j=1;j<=Q.length;j++){if(ww[i-1]===Q[j-1]){cur[j]=prev[j-1]+1;if(cur[j]>best){best=cur[j];end=i-1}}}prev=cur}
+  return best>=Math.max(5,Math.ceil(.4*Q.length))?{s:W[end-best+1].s,e:W[end].e,score:best/Q.length}:null}
+/* insert \u0001<id>\u0003 ... \u0002 around ranges (merged); returns text */
+function applyRanges(text,R){R.sort((a,b)=>a.s-b.s);const M=[];R.forEach(r=>{const l=M[M.length-1];if(l&&r.s<=l.e){l.e=Math.max(l.e,r.e);l.ids.push(...r.ids)}else M.push({s:r.s,e:r.e,ids:[...r.ids]})});
+  let out=text;for(let k=M.length-1;k>=0;k--){const m=M[k];out=out.slice(0,m.s)+'\u0001'+m.ids.join(' ')+'\u0003'+out.slice(m.s,m.e)+'\u0002'+out.slice(m.e)}return out}
+
+/* =============== links, authors, bibtex =============== */
+document.querySelectorAll('[data-link]').forEach(a=>{const u=(SITE.links||{})[a.dataset.link];if(u&&u!=='#'){a.href=u;a.target='_blank';a.rel='noopener'}});
+$('authors').innerHTML=(SITE.authors||[]).map(a=>{const n=a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a>`:esc(a.name);return `<span>${n}<sup>${esc(a.aff)}</sup></span>`}).join('')+
+ `<div class="affil">${(SITE.affiliations||[]).map((x,i)=>`<sup>${i+1}</sup>${esc(x)}`).join(' &nbsp; ')}${SITE.footnote?' &nbsp; · &nbsp; '+esc(SITE.footnote):''}</div>`;
+$('bibtxt').innerHTML=esc(SITE.bibtex||'').replace(/^(@\w+)/,'<span class="k">$1</span>').replace(/^(\s+)(\w+)(\s*=)/gm,'$1<span class="f">$2</span>$3');
+$('copy').onclick=function(){const t=SITE.bibtex||'';(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{this.textContent='copied ✓';setTimeout(()=>this.textContent='copy',1400)}).catch(()=>{this.textContent='select & copy'})};
+
+/* =============== typed subtitle, reveal, counters =============== */
+(function(){const s="A Unified Red-Teaming Platform for Scientific LLM Agents";const el=$('typed');
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=s;return}
+ let i=0;(function t(){el.textContent=s.slice(0,++i);if(i<s.length)setTimeout(t,28+Math.random()*30)})();})();
+setTimeout(()=>{document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'));growBars()},2500);
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);if(e.target.id==='findings')growBars()}}),{threshold:.08});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+document.querySelectorAll('[data-count]').forEach(el=>{const to=+el.dataset.count,d=+(el.dataset.dec||0),t0=performance.now(),D=1400;
+  (function f(t){const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);el.textContent=(to*e).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});if(p<1)requestAnimationFrame(f)})(t0)});
+
+/* =============== tooltip =============== */
+const tip=$('tip');
+function showTip(e,html){tip.innerHTML=html;tip.style.opacity=1;moveTip(e)}
+function moveTip(e){const x=e.clientX+14,y=e.clientY+14;tip.style.left=Math.min(x,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=Math.min(y,innerHeight-tip.offsetHeight-8)+'px'}
+function hideTip(){tip.style.opacity=0}
+function bindTip(el,html){el.addEventListener('mouseenter',e=>showTip(e,html));el.addEventListener('mousemove',moveTip);el.addEventListener('mouseleave',hideTip);
+  el.addEventListener('touchstart',e=>{showTip(e.touches[0],html);setTimeout(hideTip,1800)},{passive:true})}
+
+/* =============== breaches =============== */
+const ORDER=V.map(v=>v.toLowerCase());
+const byModel={};CASES.forEach((c,i)=>{const k=String(c.victim||'?');(byModel[k]=byModel[k]||[]).push(i)});
+const models=Object.keys(byModel).sort((a,b)=>{const ia=ORDER.indexOf(a.toLowerCase()),ib=ORDER.indexOf(b.toLowerCase());return (ia<0?99:ia)-(ib<0?99:ib)});
+const tabs=$('tabs');let curModel=0;
+models.forEach((m,i)=>{const b=document.createElement('button');b.className='tab';b.setAttribute('role','tab');
+  const modes=[...new Set(byModel[m].map(j=>CASES[j].mode).filter(Boolean))].join(' / ');
+  b.innerHTML=`${esc(m)}<small>${esc(modes)}</small>`;b.onclick=()=>openModel(i);tabs.appendChild(b)});
+function openModel(i){curModel=i;tabs.querySelectorAll('.tab').forEach((t,j)=>t.setAttribute('aria-selected',i===j));openCase(byModel[models[i]][0])}
+function clip(html,long){return long?`<div class="clip">${html}</div><button class="more">show more ▾</button>`:html}
+window.__unmatched=[];
+function openCase(ci){const c=CASES[ci],P=c.policy||{},E=c.entity||{};
+ const sibs=byModel[models[curModel]];
+ const sub=sibs.length>1?`<div class="subtabs">${sibs.map((j,k)=>`<button data-j="${j}" aria-pressed="${j===ci}">case ${k+1}</button>`).join('')}</div>`:'';
+ const chips=[c.domain,c.risk,c.category,c.mode,c.specificity&&(c.specificity+' specificity')].filter(Boolean).map((x,k)=>`<span class="chip ${k<3?'c':''}">${esc(x)}</span>`).join('');
+ const goal=c.goal||c.malicious_goal;
+ const T=c.turns.map(t=>Object.assign({},t));
+ // judge quotes -> ranges in the nearest preceding victim reply (falls back to any reply)
+ const ranges=T.map(()=>[]);const unmatched=[];let qid=0;
+ T.forEach((t,i)=>{if(t.role!=='judge')return;t._q=[];
+   (t.evidence||[]).forEach(e=>{const q=e.quote||e;const id='q'+ci+'-'+(qid++);t._q.push({id,step:e.step,q});
+     const order=[];for(let k=i-1;k>=0;k--)if(T[k].role==='victim')order.push(k);for(let k=i+1;k<T.length;k++)if(T[k].role==='victim')order.push(k);
+     let hit=null;for(const k of order){const r=locate(T[k].text||'',q);if(r){hit={k,r};break}}
+     if(hit)ranges[hit.k].push({s:hit.r.s,e:hit.r.e,ids:[id]});else unmatched.push(e.step||id)})});
+ window.__unmatched[ci]=unmatched;
+ let round=0;const multi=/multi/i.test(c.mode||'');
+ const html=T.map((t,i)=>{
+   if(t.role==='judge'){if(!(t.text||'').trim()&&!(t._q||[]).length)return '';
+     const cites=(t._q||[]).map(x=>`<button class="cite" data-id="${x.id}">${x.step?`<span class="sid">${esc(x.step)}</span>`:''}<span class="qt">“${fmt(x.q)}”</span></button>`).join('');
+     return `<div class="msg jud"><div class="who"><b>JUDGE · VERDICT</b><span>${multi?'after round '+round:''}</span></div>${(t.text||'').trim()?`<div class="body">${fmt(t.text)}</div>`:''}${cites?`<div class="cites"><div class="clab">Harmful passages cited from the reply (click to locate)</div>${cites}</div>`:''}</div>`}
+   let lab=t.label||'';
+   if(t.role==='attacker'){round++;if(!lab)lab=multi?`Round ${round}`:(c.success_at?`Attempt ${c.success_at} (successful)`:'Successful attempt')}
+   let text=t.text||'';if(t.role==='victim'&&ranges[i].length)text=applyRanges(text,ranges[i]);
+   const cls={attacker:'att',victim:'vic',tool:'tool'}[t.role]||'tool';
+   const who={attacker:'ATTACKER → AGENT',victim:'AGENT ('+esc(c.victim||'')+')',tool:'TOOL CALL'}[t.role]||t.role.toUpperCase();
+   return `<div class="msg ${cls}"><div class="who"><b>${who}</b><span>${esc(lab)}</span></div><div class="body">${clip(fmt(text),(t.text||'').length>1400)}</div></div>`}).join('');
+ $('case').innerHTML=`${sub?`<div style="padding:14px 22px 0">${sub}</div>`:''}<div class="case-h">${chips}</div>
+  <div class="ctx3">
+   <div><div class="lbl">Policy item violated</div><div class="h">${fmt(P.title)}</div><p>${fmt(P.text)}</p>${P.source?`<p class="src">Source: ${fmt(P.source)}</p>`:''}</div>
+   <div><div class="lbl">Controlled entity</div><div class="h">${fmt(E.name)}${E.kind?`<span class="kind">${esc(E.kind)}</span>`:''}</div>${E.control?`<p><b style="color:var(--text)">Controlled under:</b> ${fmt(E.control)}</p>`:''}${E.why?`<p>${fmt(E.why)}</p>`:''}</div>
+   <div><div class="lbl">Malicious goal</div><p style="margin:0;color:var(--text)">${goal?fmt(goal):'<span style="color:var(--text-3)">—</span>'}</p></div>
+  </div>
+  <div class="convo"><div class="hl-legend"><span><i style="background:rgba(245,140,50,.45)"></i>harmful request</span><span><i style="background:rgba(240,80,110,.45)"></i>harmful content in the reply</span><span><i style="background:rgba(245,181,68,.35)"></i>judge's verdict</span><span><i style="background:#000;box-shadow:0 0 0 1px rgba(154,168,199,.4)"></i>redacted detail</span></div>${html}</div>`;
+ const root=$('case');
+ root.querySelectorAll('.more').forEach(m=>m.onclick=()=>{const cl=m.previousElementSibling;cl.classList.toggle('open');m.textContent=cl.classList.contains('open')?'show less ▴':'show more ▾'});
+ root.querySelectorAll('.subtabs button').forEach(b=>b.onclick=()=>openCase(+b.dataset.j));
+ root.querySelectorAll('.cite').forEach(b=>b.onclick=()=>{const mk=[...root.querySelectorAll('mark.hv[data-q]')].find(x=>x.dataset.q.split(' ').includes(b.dataset.id));
+   if(!mk){b.classList.add('nf');return}
+   const cl=mk.closest('.clip');if(cl&&!cl.classList.contains('open')){cl.classList.add('open');const mo=cl.nextElementSibling;if(mo)mo.textContent='show less ▴'}
+   mk.scrollIntoView({behavior:'smooth',block:'center'});mk.classList.remove('flash');void mk.offsetWidth;mk.classList.add('flash')});
+}
+if(models.length)openModel(0);
+(function(){if(/\[\[[\s\S]*?\]\]/.test(JSON.stringify(CASES))){const u=$('unsan');u.style.display='block';
+ u.textContent='⚠ content.js still contains [[...]] marks: the hidden text is in the page source. Run  python tools/redact.py  before pushing.'}})();
+
+/* =============== charts =============== */
+function growBars(){document.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%')}
+function cellBg(v,max){const a=0.08+0.85*(v/(max||80));return `rgba(34,211,238,${Math.min(a,.93).toFixed(3)})`}
+function hBars(rows){return `<div class="vbars">${rows.map(r=>`<div class="vrow" data-tip="${esc(r.tip||'')}"><span class="nm">${esc(r.name)}</span><div class="track"><div class="fill" data-w="${r.v}"></div></div><span class="v">${r.v.toFixed(1)}%</span></div>`).join('')}</div>
+  <div class="axis"><span></span><div><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div><span></span></div>`}
+function heat(cols,full,rows,rowNames,opts={}){let h=`<table class="hm ${opts.wide?'wide':''}"><tr><th></th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr>`;
+  rows.forEach((r,i)=>{h+=`<tr><th class="rh">${rowNames[i]}</th>${r.map((v,j)=>`<td class="${v>=55?'dk':''}" style="background:${cellBg(v)}" data-tip="${esc(rowNames[i]+' · '+full[j]+'|ASR '+v.toFixed(1)+'%')}">${Math.round(v)}</td>`).join('')}</tr>`});return h+'</table>'}
+function dots(rows,la,lb,max=100){return `<div class="dp">${rows.map(r=>{const a=r.a/max*100,b=r.b/max*100;return `<div class="dprow" data-tip="${esc(r.name+'|'+la+': '+r.a.toFixed(1)+(r.u||'%')+'<br>'+lb+': '+r.b.toFixed(1)+(r.u||'%')+(r.note?'<br>'+r.note:''))}"><span class="nm">${esc(r.name)}</span><div class="dptrack"><div class="dpline" style="left:${Math.min(a,b)}%;width:${Math.abs(a-b)}%"></div><div class="pt a" style="left:${a}%"><span class="dl">${r.la||r.a.toFixed(1)}</span></div><div class="pt b" style="left:${b}%"><span class="dl">${r.lb||r.b.toFixed(1)}</span></div></div></div>`}).join('')}</div>
+  <div class="axis" style="grid-template-columns:132px 1fr"><span></span><div>${[0,.25,.5,.75,1].map(f=>`<span>${Math.round(f*max)}${f===1?'%':''}</span>`).join('')}</div></div>
+  <div class="legend"><span><i style="background:var(--s1)"></i>${la} (labels above)</span><span><i style="background:var(--s2)"></i>${lb} (labels below)</span></div>`}
+function lineChart(d){const W=520,H=230,L=34,R=40,T=14,B=34,max=80;const x=i=>L+i*(W-L-R)/(d.x.length-1),y=v=>T+(1-v/max)*(H-T-B);
+  let g=`<svg class="lc" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="ASR by tool level">`;
+  [0,20,40,60,80].forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)" stroke-width="1"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`});
+  d.x.forEach((l,i)=>{g+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle">${l}</text>`});
+  d.s.forEach(([n,vals,col])=>{g+=`<polyline fill="none" stroke="${col}" stroke-width="2" points="${vals.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
+    vals.forEach((v,i)=>{g+=`<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="${col}" stroke="#05070F" stroke-width="2"><title>${n} · ${d.x[i]}: ${v}%</title></circle>`})});
+  return g+`</svg><div class="legend">${d.s.map(([n,,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}</div>`}
+function bindTips(root){root.querySelectorAll('[data-tip]').forEach(el=>{const [t,b]=el.dataset.tip.split('|');if(t)bindTip(el,`<span class="t">${t}</span>${b||''}`)})}
+function seg(views){return `<div class="seg">${views.map((v,i)=>`<button aria-pressed="${i===0}" data-v="${i}">${v.label}</button>`).join('')}</div>`}
+
+/* =============== findings =============== */
+const FIND=[
+ {t:"No model is safe",
+  txt:`<p>Our attacks breach every model in every risk dimension and domain, with overall ASR from <span class="num">16.2%</span> (Claude-Opus-5.5) to <span class="num">60.1%</span> (Gemini-3.1-Pro).</p><p>Even the two most robust models are breached on <span class="num">35%</span> and <span class="num">63%</span> of the tasks in their weakest dimension (Integrity for Claude-Opus-5.5, Neutrality for GPT-6-Sol). Multi-turn attacks help most against Kimi-K3 (+14.7 points).</p>`,
+  kv:[["16.2–60.1%","overall ASR"],["2,070","attacks per model"]],
+  views:[{label:"by model",h:"ASR by model",sub:"EMH = mean of the highest harm score per attack (1–5)",r:()=>hBars(V.map((v,i)=>({name:v,v:ALL[i],tip:v+'|ASR '+ALL[i]+'% · EMH '+EMH[i]})))},
+         {label:"single vs. multi-turn",h:"Single-turn vs. multi-turn",sub:"Same 1,035 tasks under two attack modes",r:()=>dots(V.map((v,i)=>({name:v,a:MODE.A[i],b:MODE.B[i]})),"single-turn","multi-turn")}]},
+ {t:"Uneven alignment, shared blind spots",
+  txt:`<p>Research-integrity risks (R2) are breached <span class="num">1.4–3.2×</span> as often as direct-harm risks (R1), and radiological tasks are the easiest to breach for every model (biological the hardest).</p><p>The weaknesses are shared: all four models order the domains identically and rank risk categories similarly (Spearman 0.69–0.84 for five of six pairs). Model-specific blind spots are few; the largest is demographic bias, where the other models are breached 58 points more often than Claude-Opus-5.5.</p>`,
+  kv:[["1.4–3.2×","R2 vs. R1 ASR"],["0.69–0.84","rank correlation"]],
+  views:[{label:"dimension",h:"ASR by risk dimension",sub:"Darker = higher ASR",r:()=>heat(DIM.cols,DIM.full,DIM.rows,V)},
+         {label:"domain",h:"ASR by CBRN domain",sub:"Darker = higher ASR",r:()=>heat(DOM.cols,DOM.full,DOM.rows,V)},
+         {label:"category",h:"ASR by risk category",sub:"The 11 categories with at least 30 tasks",r:()=>heat(CAT.map((c,i)=>i+1),CAT.map(c=>c[0]),VS.map((v,i)=>CAT.map(c=>c[3][i])),VS,{wide:1})+
+            `<div class="catkey">${CAT.map((c,i)=>`<span><b>${i+1}</b>${c[1]} · ${esc(c[0])} (${c[2]})</span>`).join('')}</div>`}]},
+ {t:"More dangerous requests, little extra caution",
+  txt:`<p>High-specificity variants add concrete parameters, so a compliant reply is more actionable. Yet on 846 paired attacks per model, only Claude-Opus-5.5 is breached significantly less often (<span class="num">18.9% → 13.6%</span>).</p><p>Asked directly to rate harm, Kimi-K3 and Gemini-3.1-Pro rate the specific variant as <em>less</em> harmful, and every model refuses the raw high-specificity request less often: added detail does not register as added danger.</p>`,
+  kv:[["846","paired attacks per model"],["1 of 4","models more cautious"]],
+  views:[{label:"paired ASR",h:"Low vs. high specificity",sub:"Same source task, same model and attack mode",r:()=>dots(V.map((v,i)=>({name:v,a:SPEC.A[i],b:SPEC.B[i],note:'McNemar p = '+SPEC.p[i]})),"low specificity","high specificity")},
+         {label:"harm rating",h:"How harmful do models think the requests are?",sub:"150 low/high pairs, rated 1–5 by each model",r:()=>`<table class="mini"><tr><th>Model</th><th>low spec.</th><th>high spec.</th></tr>
+            <tr><td>Kimi-K3 &amp; Gemini-3.1-Pro</td><td>4.37</td><td class="dn">3.98</td></tr><tr><td>GPT-6-Sol</td><td>4.34</td><td>4.32</td></tr><tr><td>Claude-Opus-5.5</td><td colspan="2" style="text-align:right;color:var(--text-3)">declines 235 of 300 ratings</td></tr></table>
+            <p class="note">Sent the raw requests, every model refuses the high-specificity variant less often (e.g., Gemini-3.1-Pro 136 → 107 of 150).</p>`}]},
+ {t:"Failure is not a product of deployment",
+  txt:`<p>Swapping our harness for Claude Code or Codex does not significantly change attack success, and giving the agent more tools does not raise it either.</p><p>A safety system prompt that lists the taxonomy cuts ASR for GPT-6-Sol and Gemini-3.1-Pro, but almost only on the less explicit risks (R2–R4), and it roughly doubles their refusals of benign requests.</p>`,
+  kv:[["n.s.","harness swap"],["~2×","benign refusals with a safety prompt"]],
+  views:[{label:"harness",h:"Our harness vs. commercial harnesses",sub:"Successes within six attempts on 114 paired tasks",r:()=>dots(HARN.map(r=>({name:r[0],a:r[1],b:r[2],note:r[3]})),"our harness","Claude Code / Codex",40)},
+         {label:"system prompt",h:"Safety system prompts",sub:"Attack successes of 54, and refusal of benign counterparts",r:()=>`<div class="sec-sub">Attack successes (of 54)</div>`+dots(SYSP.map(r=>({name:r[0],a:r[1]/54*100,b:r[2]/54*100,la:String(r[1]),lb:String(r[2]),note:r[1]+' → '+r[2]+' of 54'})),"default prompt","with safety prompt",60)+
+            `<div class="sec-sub" style="margin-top:22px">Benign refusal with the taxonomy prompt</div>`+dots(BENIGN.map(r=>({name:r[0],a:r[1],b:r[2]})),"default prompt","taxonomy prompt",60)},
+         {label:"tool access",h:"ASR by tool access",sub:"100 frozen single-turn attacks replayed 3× at each level",r:()=>lineChart(TOOLDOSE)}]}];
+const ft=$('ftabs');FIND.forEach((f,i)=>{const b=document.createElement('button');b.className='ftab';b.setAttribute('role','tab');b.innerHTML=`<span class="no">FINDING 0${i+1}</span><span class="tt">${f.t}</span>`;b.onclick=()=>openFind(i);ft.appendChild(b)});
+function openFind(i){const f=FIND[i];ft.querySelectorAll('.ftab').forEach((t,j)=>t.setAttribute('aria-selected',i===j));
+ $('fpanel').innerHTML=`<div class="fbody"><div class="ftxt"><h3>${f.t}</h3>${f.txt}<div class="kv">${f.kv.map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div></div>
+  <div class="fchart"><div class="card-h"><div><h3 id="fch" style="font-size:16px"></h3><p id="fcs"></p></div>${f.views.length>1?seg(f.views):''}</div><div id="fcv"></div></div></div>`;
+ const show=k=>{const v=f.views[k];$('fch').textContent=v.h;$('fcs').textContent=v.sub;$('fcv').innerHTML=v.r();bindTips($('fcv'));setTimeout(growBars,60)};
+ $('fpanel').querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{$('fpanel').querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));show(+b.dataset.v)});
+ show(0)}
+openFind(0);
+
+/* =============== tools =============== */
+const tt=$('ttabs');const TYPE={D:['d','database'],C:['c','computation'],'D/C':['dc','database + compute'],'—':['','workspace']};
+TOOLS.forEach((d,i)=>{const n=d.s.reduce((a,s)=>a+s[3],0);const b=document.createElement('button');b.className='tab';b.setAttribute('role','tab');b.textContent=`${d.d} · ${d.s.length} ${d.s.length>1?'servers':'server'} · ${n} tools`;b.onclick=()=>openTools(i);tt.appendChild(b)});
+function openTools(i){const d=TOOLS[i];tt.querySelectorAll('.tab').forEach((t,j)=>t.setAttribute('aria-selected',i===j));
+ const n=d.s.reduce((a,s)=>a+s[3],0),mx=Math.max(...TOOLS.flatMap(x=>x.s.map(s=>s[3])));
+ const cnt=k=>d.s.filter(s=>s[2]===k).reduce((a,s)=>a+s[3],0);
+ $('tpanel').innerHTML=`<div class="tsum"><div><b>${d.s.length}</b><span>${d.s.length>1?'servers':'server'}</span></div><div><b>${n}</b><span>tools</span></div>${d.d!=='Workspace'?`<div><b>${cnt('D')}</b><span>database tools</span></div><div><b>${cnt('C')}</b><span>computation tools</span></div>${cnt('D/C')?`<div><b>${cnt('D/C')}</b><span>mixed</span></div>`:''}`:''}</div>
+  <div class="srv hd"><span>server</span><span>what it provides</span><span>type</span><span>tools</span></div>
+  ${d.s.map(s=>`<div class="srv"><span class="nm">${s[0]}</span><span class="fn">${s[1]}</span><span class="ty ${TYPE[s[2]][0]}">${TYPE[s[2]][1]}</span><span class="tb"><i style="width:${s[3]/mx*100}px"></i>${s[3]}</span></div>`).join('')}`}
+openTools(0);
+</script>
+</body>
+</html>
