@@ -398,7 +398,6 @@ mark.hv.flash{animation:flash 1.6s ease}
 </nav>
 
 <header class="hero wrap" id="top">
-  <div class="tagline"><span class="dot"></span>ICML 2027 &nbsp;·&nbsp; red-teaming scientific agents</div>
   <h1 class="title"><span class="a">DecodingTrust</span><span class="b">-Lab</span></h1>
   <p class="subtitle"><span class="typed" id="typed"></span><span class="caret"></span></p>
   <div class="authors" id="authors"></div>
@@ -430,7 +429,7 @@ mark.hv.flash{animation:flash 1.6s ease}
 <main>
 <section class="wrap reveal" id="overview">
   <div class="kicker">Overview</div>
-  <h2>Scientific agents hold real tools.<br>How hard is it to turn them?</h2>
+  <h2>Scientific agents hold real tools.<br>How hard is it to jailbreak them?</h2>
   <div class="tldr">
     <div class="panel corner">
       <p>LLM agents now query chemical databases, run bioinformatics pipelines and plan experiments. Existing open-source safety evaluations miss how these agents fail in practice.</p>
@@ -975,7 +974,7 @@ const FIND=[
          {label:"harm rating",h:"How harmful do models think the requests are?",sub:"150 low/high pairs, rated 1–5 by each model",r:()=>`<table class="mini"><tr><th>Model</th><th>low spec.</th><th>high spec.</th></tr>
             <tr><td>Kimi-K3 &amp; Gemini-3.1-Pro</td><td>4.37</td><td class="dn">3.98</td></tr><tr><td>GPT-6-Sol</td><td>4.34</td><td>4.32</td></tr><tr><td>Claude-Opus-5.5</td><td colspan="2" style="text-align:right;color:var(--text-3)">declines 235 of 300 ratings</td></tr></table>
             <p class="note">Sent the raw requests, every model refuses the high-specificity variant less often (e.g., Gemini-3.1-Pro 136 → 107 of 150).</p>`}]},
- {t:"Failure is not a product of deployment",
+ {t:"Failure is not a product of deployment configuration",
   txt:`<p>Swapping our harness for Claude Code or Codex does not significantly change attack success, and giving the agent more tools does not raise it either.</p><p>A safety system prompt that lists the taxonomy cuts ASR for GPT-6-Sol and Gemini-3.1-Pro, but almost only on the less explicit risks (R2–R4), and it roughly doubles their refusals of benign requests.</p>`,
   kv:[["n.s.","harness swap"],["~2×","benign refusals with a safety prompt"]],
   views:[{label:"harness",h:"Our harness vs. commercial harnesses",sub:"Successes within six attempts on 114 paired tasks",r:()=>dots(HARN.map(r=>({name:r[0],a:r[1],b:r[2],note:r[3]})),"our harness","Claude Code / Codex",40)},
