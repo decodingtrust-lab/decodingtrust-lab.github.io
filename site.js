@@ -6,7 +6,7 @@ window.SITE_META = {
 
   /* ---------- 1. 链接 ---------- */
   links: {
-    paper:        "#",   // 论文，例如 arXiv 页面
+    paper:        "DecodingTrust-Lab.pdf",   // 论文：arXiv 上线前先指向本站 PDF，上线后换成 arXiv 页面
     code:         "https://github.com/ystephenzhang/DecodingTrust-Lab",   // GitHub 代码仓库
     dataset:      "#",   // Hugging Face 上公开的 1,037 个任务
     trajectories: "#",   // Hugging Face 上需要申请的轨迹数据集（gated）
