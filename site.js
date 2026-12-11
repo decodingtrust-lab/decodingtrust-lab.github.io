@@ -6,7 +6,7 @@ window.SITE_META = {
 
   /* ---------- 1. 链接 ---------- */
   links: {
-    paper:        "DecodingTrust-Lab.pdf",   // 论文：arXiv 上线前先指向本站 PDF，上线后换成 arXiv 页面
+    paper:        "https://arxiv.org/abs/2612.14029",   // 论文 arXiv 页面（本站 DecodingTrust-Lab.pdf 保留，供旧链接）
     code:         "https://github.com/ystephenzhang/DecodingTrust-Lab",   // GitHub 代码仓库
     dataset:      "#",   // Hugging Face 上公开的 1,037 个任务
     trajectories: "#",   // Hugging Face 上需要申请的轨迹数据集（gated）
@@ -25,11 +25,11 @@ window.SITE_META = {
   footnote: "*equal contribution",
 
   /* ---------- 3. 引用 ---------- */
-  // 论文上线前用这个占位；有 arXiv 编号后替换 journal 一行，录用后改成 @inproceedings。
+  // arXiv 版本；录用后改成 @inproceedings。
   bibtex: `@article{dtlab2026,
   title   = {DecodingTrust-Lab: A Unified Red-Teaming Platform for Scientific LLM Agents},
   author  = {Zhang, Yang and Guo, Chengquan and Liu, Qichang and Li, Bo},
-  journal = {arXiv preprint arXiv:XXXX.XXXXX},
+  journal = {arXiv preprint arXiv:2612.14029},
   year    = {2026}
 }`,
 
